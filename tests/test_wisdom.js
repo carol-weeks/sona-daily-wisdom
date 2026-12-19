@@ -5,7 +5,7 @@
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const ctx = {}; vm.createContext(ctx);
 for (const f of ["wisdom.js", "sounds.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "www", f), "utf8"), ctx, { filename: f });
-const W = vm.runInContext("({ QUOTES, VERSES, WORDS, JOKES, QUESTIONS, SONGS, ANIMALS, HOLIDAYS, FOODS, tasteFood, monthDay, nextDayFor, randomDay, meetAnimal, choices, answer, songLink, isSafeLink, KINDS, KIND_IDS, dayNumber, dayName, itemFor, itemText, orderFor, parseFav, newSave, fixSave, visit, toggleFav, isFav, learnWord, statsLines, allTodayText, SK })", ctx);
+const W = vm.runInContext("({ QUOTES, VERSES, WORDS, JOKES, QUESTIONS, SONGS, ANIMALS, HOLIDAYS, FOODS, tasteFood, markSeen, markAllToday, todayDone, todayLine, progressLines, monthDay, nextDayFor, randomDay, meetAnimal, choices, answer, songLink, isSafeLink, KINDS, KIND_IDS, dayNumber, dayName, itemFor, itemText, orderFor, parseFav, newSave, fixSave, visit, toggleFav, isFav, learnWord, statsLines, allTodayText, SK })", ctx);
 let fails = 0, checks = 0;
 function ok(cond, msg) { checks++; if (!cond) { fails++; console.log("FAIL: " + msg); } }
 
@@ -86,7 +86,24 @@ ok(bad.favorites.length === 1 && bad.streak === 0 && bad.wordsLearned.length ===
 ok(W.fixSave(null).favorites.length === 0, "missing save");
 W.meetAnimal(s, 3); W.meetAnimal(s, 3); ok(s.animalsMet.length === 1, "an animal counts once");
 W.tasteFood(s, 2); W.tasteFood(s, 2); ok(s.foodsTasted.length === 1, "a food counts once");
-ok(W.statsLines(s).length === 10, "progress lines");
+ok(W.statsLines(s, t).length === 10 + 12, "progress lines");
+// Progress tracking
+const p = W.newSave(), pt = 21000;
+ok(/none of the 9/.test(W.todayLine(p, pt)), "nothing read yet");
+W.markSeen(p, "quote", 4, pt); W.markSeen(p, "quote", 4, pt); W.markSeen(p, "verse", 9, pt);
+ok(p.seen.quote.length === 1 && W.todayDone(p, pt).length === 2, "today's reading counted once");
+ok(/2 of 9 read\. Still to go: word, joke/.test(W.todayLine(p, pt)), "today line: " + W.todayLine(p, pt));
+W.markSeen(p, "joke", 3, null); ok(p.seen.joke.length === 1 && W.todayDone(p, pt).length === 2, "another day's card counts in totals only");
+W.markSeen(p, "word", 5, pt); ok(p.wordsLearned.indexOf(5) >= 0, "words learned still counted");
+W.markAllToday(p, pt + 1); ok(W.todayDone(p, pt + 1).length === 9 && /all 9 read/.test(W.todayLine(p, pt + 1)), "hear all marks all nine");
+const pl = W.progressLines(p, pt + 1); ok(pl.length === 12 && /Days when you read all 9: 1\./.test(pl[10]) && /last 7 days/.test(pl[11]), "progress page lines");
+ok(/Quotes read: 2 of \d+, 0 percent\./.test(pl[1]), "quotes percent: " + pl[1]);
+for (let d = 0; d < 450; d++) W.markSeen(p, "song", 1, 30000 + d);
+ok(Object.keys(p.days).length === 400, "only the last 400 days are kept");
+const back2 = W.fixSave(JSON.parse(JSON.stringify(p))); ok(back2.seen.quote.length === 2 && Object.keys(back2.days).length === 400, "progress survives saving");
+const oldSave = W.fixSave({ wordsLearned: [1, 2], animalsMet: [3], foodsTasted: [4], answered: [5] });
+ok(oldSave.seen.word.length === 2 && oldSave.seen.animal.length === 1 && oldSave.seen.food.length === 1 && oldSave.seen.question.length === 1, "older saves keep their progress");
+ok(W.fixSave({ seen: { nope: [1], quote: [999999, 2] }, days: { x: ["quote"], "5": ["nope"] } }).seen.quote.length === 1, "broken progress is repaired");
 const qi = 5, rc = W.choices(qi).right;
 let a = W.answer(s, qi, (rc + 1) % 3); ok(!a.right && a.first && s.questionsAnswered === 1 && s.questionsRight === 0, "wrong answer counted");
 a = W.answer(s, qi, rc); ok(a.right && !a.first && s.questionsAnswered === 1 && s.questionsRight === 0, "second try does not count");

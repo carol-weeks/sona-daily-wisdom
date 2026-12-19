@@ -60,11 +60,19 @@ back to today, or pick one at random.
   punchline, 1, 2 or 3 answer the question, L listen to the song, Escape go back.
 - Anywhere: F1 help, F2 voice on or off, F3 sound effects, F4 music.
 
+## Progress
+
+Every card you open counts as read. The home page tells you how many of today's
+nine you have read and marks each one as read. My progress shows, for each part,
+how many you have read out of how many, with the percent, plus the last seven
+days, the days when you read all nine, your streak, your question score, songs
+listened to and favorites. Hear all of today counts all nine as read.
+
 ## Sign in and saving
 
 Make a profile with your name and an optional password, or continue as a guest.
 Your favorites, your streak (days in a row), the words you have learned, the
-jokes you have heard, and your settings are saved for you. The home screen has
+jokes you have heard, your progress, and your settings are saved for you. The home screen has
 "Sign in and save progress": save now, change your password, switch person, or
 keep a guest's favorites by making a profile.
 
