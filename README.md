@@ -1,6 +1,7 @@
 # Sona Daily Wisdom
 
-A quote, a Bible verse, a word with its meaning, and a joke, new every day. Made
+A quote, a Bible verse, a word with its meaning, and a joke, new every day of
+the year: none of them repeats within a year, leap years too. Made
 for blind and sighted people alike.
 
 Everyone gets the same set on the same day, so you can share them with family
@@ -8,14 +9,17 @@ and friends. Everything is inside the app, so it works without the internet.
 
 ## What is inside
 
-- 106 quotes from people like Helen Keller, Louis Braille, Fanny Crosby, Martin
-  Luther King Jr., Fred Rogers and Maya Angelou, plus old proverbs.
-- 115 Bible verses from the King James Version.
-- 101 words, each with how to say it, what kind of word it is, its meaning, an
+- 381 quotes from people like Helen Keller, Louis Braille, Fanny Crosby, Martin
+  Luther King Jr., Fred Rogers and C. S. Lewis, old hymns, great books, and
+  proverbs from around the world.
+- 476 Bible verses from the King James Version, copied word for word from the
+  KJV text.
+- 386 words, each with how to say it, what kind of word it is, its meaning, an
   example, and its spelling letter by letter.
-- 100 clean, family-friendly jokes. The punchline stays hidden until you ask.
+- 380 clean, family-friendly jokes. The punchline stays hidden until you ask.
 
-Each day picks one of each. You can also go to the next or previous one, jump
+Each day picks one of each, and there are more than 366 of each, so every day
+of the year is different. You can also go to the next or previous one, jump
 back to today, or pick one at random.
 
 ## Made to be accessible
@@ -69,7 +73,8 @@ made by the app as 24-bit, 48,000 Hz stereo sound.
 ## Tests
 
 - `node tests/test_wisdom.js`: checks every quote, verse, word and joke, the
-  daily choice, streaks, favorites and the sound format.
+  daily choice (no repeats on any day of a year), streaks, favorites and the
+  sound format.
 - `electron tests/web_smoke.js`: uses the web app with keys and buttons.
 - `SONA_WISDOM_SELFTEST=1 SONA_WISDOM_SILENT=1 result/bin/sona-daily-wisdom`
   opens every page of the Linux app on a hidden screen.
