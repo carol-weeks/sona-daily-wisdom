@@ -1,0 +1,88 @@
+# Sona Daily Wisdom
+
+A quote, a Bible verse, a word with its meaning, and a joke, new every day. Made
+for blind and sighted people alike.
+
+Everyone gets the same set on the same day, so you can share them with family
+and friends. Everything is inside the app, so it works without the internet.
+
+## What is inside
+
+- 106 quotes from people like Helen Keller, Louis Braille, Fanny Crosby, Martin
+  Luther King Jr., Fred Rogers and Maya Angelou, plus old proverbs.
+- 115 Bible verses from the King James Version.
+- 101 words, each with how to say it, what kind of word it is, its meaning, an
+  example, and its spelling letter by letter.
+- 100 clean, family-friendly jokes. The punchline stays hidden until you ask.
+
+Each day picks one of each. You can also go to the next or previous one, jump
+back to today, or pick one at random.
+
+## Made to be accessible
+
+- The app reads every card aloud with its own voice. You can turn this off if
+  you use a screen reader. It works with Linda and Orca on Linux, NVDA, JAWS
+  and Narrator on Windows, TalkBack on Android and VoiceOver on iPhone.
+- Every action has a key and an on-screen button.
+- Sounds tell you what opened: wind chimes for a quote, a church bell for a
+  verse, a page turning for a word, and a drum roll for a joke.
+- Large text, high contrast and voice speed are in Settings.
+
+## Keys
+
+- Home: 1 quote, 2 Bible verse, 3 word, 4 joke, A hear all of today, V favorites.
+- On a card: R read again, Right arrow or N next, Left arrow or P previous,
+  T today, Z random, F favorite, C copy, S spell the word, Space show the
+  punchline, Escape go back.
+- Anywhere: F1 help, F2 voice on or off, F3 sound effects, F4 music.
+
+## Sign in and saving
+
+Make a profile with your name and an optional password, or continue as a guest.
+Your favorites, your streak (days in a row), the words you have learned, the
+jokes you have heard, and your settings are saved for you. The home screen has
+"Sign in and save progress": save now, change your password, switch person, or
+keep a guest's favorites by making a profile.
+
+## Install on any Linux
+
+    curl -fsSL https://raw.githubusercontent.com/sona-groop/sona-daily-wisdom/main/scripts/build-linux.sh | bash
+
+Or, in a copy of this repo: `bash scripts/build-linux.sh`. With Nix (Sona,
+NixOS) it builds with Nix and adds Sona Daily Wisdom to your Nix profile.
+Elsewhere it needs GJS with GTK 3 and GStreamer, tells you the install command
+if they are missing, and puts the app in your home folder with a menu entry. No
+root needed, and your favorites are kept.
+
+## Use it
+
+- Linux (GTK 3 with GJS): `nix-build`, then `result/bin/sona-daily-wisdom`.
+- Android: `cd mobile/android && nix-shell sdk.nix --run ./build.sh`.
+- Windows: `nix-shell -p curl unzip zip nsis librsvg imagemagick python3 --run windows/build.sh`.
+- Any web browser, iPhone and iPad too: https://sona-groop.github.io/sona-daily-wisdom/
+  (also https://carol-weeks.github.io/sona-daily-wisdom/). On an iPhone choose
+  Share, then Add to Home Screen.
+
+The content and sounds are shared by every version in `www/`. Every sound is
+made by the app as 24-bit, 48,000 Hz stereo sound.
+
+## Tests
+
+- `node tests/test_wisdom.js`: checks every quote, verse, word and joke, the
+  daily choice, streaks, favorites and the sound format.
+- `electron tests/web_smoke.js`: uses the web app with keys and buttons.
+- `SONA_WISDOM_SELFTEST=1 SONA_WISDOM_SILENT=1 result/bin/sona-daily-wisdom`
+  opens every page of the Linux app on a hidden screen.
+
+## About the content
+
+Bible verses are from the King James Version, which is in the public domain.
+The word meanings and examples were written for this app. Quotes are short
+sayings credited to the people named. The jokes are old, well-known riddles
+and puns.
+
+## License
+
+Sona Daily Wisdom is free software under the GNU Affero General Public License,
+version 3 or later. See LICENSE.
+Copyright (C) 2026 Carol and Josh (jhdrummer3).
