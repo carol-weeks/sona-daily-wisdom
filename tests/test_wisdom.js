@@ -17,7 +17,7 @@ for (const k of W.KIND_IDS) {
     const key = (k === "word" ? e[0] : e[0]).toLowerCase();
     ok(!seen.has(key), k + " " + i + " is a repeat: " + key); seen.add(key);
     ok(e.every(x => typeof x === "string" && x.trim() === x && x.length > 0), k + " " + i + " has an empty or untrimmed part");
-    ok(e.length === ({ word: 5, question: 5, song: 4, animal: 4, holiday: 3, food: 4 }[k] || 2), k + " " + i + " has the wrong number of parts");
+    ok(e.length === ({ word: 5, question: 5, song: 4, animal: 5, holiday: 3, food: 4 }[k] || 2), k + " " + i + " has the wrong number of parts");
     const t = W.itemText(k, i);
     ok(t && t.speech && t.copy && t.head && t.label, k + " " + i + " text");
     ok(!/[<>]/.test(e.join(" ")), k + " " + i + " has < or >");
@@ -36,7 +36,7 @@ W.QUESTIONS.forEach((q, i) => {
 const spots = [0, 0, 0]; W.QUESTIONS.forEach((q, i) => spots[W.choices(i).right]++);
 ok(spots.every(n => n > W.QUESTIONS.length / 5), "right answers are spread over 1, 2 and 3: " + spots);
 W.SONGS.forEach((g, i) => { ok(/[.!?]$/.test(g[3]), "song " + i + " fact ends"); ok(W.isSafeLink(W.songLink(i)), "song " + i + " link"); });
-W.ANIMALS.forEach((a, i) => { ok(/[.!?]$/.test(a[3]), "animal " + i + " fact ends"); ok(/^[A-Z]/.test(a[1]), "animal " + i + " group"); });
+W.ANIMALS.forEach((a, i) => { ok(/[.!?]$/.test(a[4]), "animal " + i + " fact ends"); ok(/^(A|An|The) /.test(a[2]) && /\.$/.test(a[2]), "animal " + i + " has a definition"); const at = W.itemText("animal", i); ok(at.def && at.speech.includes(a[2]), "animal " + i + " definition is shown and read"); ok(/^[A-Z]/.test(a[1]), "animal " + i + " group"); });
 W.FOODS.forEach((f, i) => { ok(/[.!?]$/.test(f[3]), "food " + i + " fact ends"); ok(/^[A-Z]/.test(f[1]), "food " + i + " kind"); });
 ok(W.HOLIDAYS.length === 366, "a silly holiday for every date of a leap year");
 W.HOLIDAYS.forEach((h, i) => ok(/^\d\d-\d\d$/.test(h[0]) && /[.!?]$/.test(h[2]), "holiday " + i + " format"));

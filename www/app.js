@@ -157,7 +157,7 @@ function cardPage(kind, day, note) {
   const k = KINDS[kind], idx = itemFor(kind, day), it = itemText(kind, idx), s = save();
   card = { kind: kind, day: day, idx: idx, it: it, shown: false };
   const title = day === today ? k.name : k.short + " for " + dayName(day);
-  const box = el("section", { cls: "card", "aria-label": k.short }, [el("p", { cls: "head", text: it.head }), it.sub ? p_(it.sub, "big") : null, it.body ? p_(it.body) : null, it.foot ? p_(it.foot, "foot") : null]);
+  const box = el("section", { cls: "card", "aria-label": k.short }, [el("p", { cls: "head", text: it.head }), it.sub ? p_(it.sub, "big") : null, it.def ? p_(it.def, "def") : null, it.body ? p_(it.body) : null, it.foot ? p_(it.foot, "foot") : null]);
   punchP = null;
   if (kind === "joke") { punchP = el("p", { cls: "big", text: "The punchline is hidden. Press Show the punchline.", "aria-live": "polite" }); box.appendChild(punchP); }
   let firstChoice = null; resultP = null;
