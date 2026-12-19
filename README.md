@@ -26,7 +26,8 @@ Listen button uses the internet.
   classical pieces, and classic country, jazz, soul and pop. Each has who wrote
   or sang it and a short fact. The Listen button opens a YouTube search for it
   in your web browser. The app itself has no recordings or song words.
-- 372 animals, each with its group, where it lives and a fun fact.
+- 372 animals, each with a short definition of what it is and what it looks
+  like, its group, where it lives, and a fun fact.
 - A silly holiday for every date of the year, February 29 too, like Opposite
   Day on January 25 and National Hamburger Day on May 28. The holiday follows
   the calendar, so it is on the same date every year. These fun days are

@@ -241,6 +241,7 @@ class Win {
     const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 10 }); box.get_style_context().add_class("card");
     const head = this.label(it.head, "head", true); box.pack_start(head, false, false, 0);
     if (it.sub) box.pack_start(this.label(it.sub, "big", true), false, false, 0);
+    if (it.def) box.pack_start(this.label(it.def, "big", true), false, false, 0);
     if (it.body) box.pack_start(this.label(it.body, "", true), false, false, 0);
     if (it.foot) box.pack_start(this.label(it.foot, "foot", true), false, false, 0);
     this.punchLabel = null;
