@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Sona Daily Wisdom
+Comment=A quote, Bible verse, word with its meaning and joke every day. For blind and sighted people.
+Exec=sona-daily-wisdom
+Icon=org.sona.DailyWisdom
+Terminal=false
+Categories=Education;Literature;
+Keywords=quote;bible;verse;word;definition;joke;daily;accessible;
