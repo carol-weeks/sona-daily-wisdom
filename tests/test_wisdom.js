@@ -10,7 +10,7 @@ let fails = 0, checks = 0;
 function ok(cond, msg) { checks++; if (!cond) { fails++; console.log("FAIL: " + msg); } }
 
 // Content
-ok(W.QUOTES.length >= 100 && W.VERSES.length >= 100 && W.WORDS.length >= 100 && W.JOKES.length >= 100, "at least 100 of each");
+for (const k of W.KIND_IDS) ok(W.KINDS[k].list.length >= 366, k + ": at least 366, one for every day of a leap year");
 for (const k of W.KIND_IDS) {
   const list = W.KINDS[k].list, seen = new Set();
   list.forEach((e, i) => {
@@ -41,6 +41,12 @@ for (const k of W.KIND_IDS) {
   ok(same === 0, k + ": two days in a row are different");
 }
 ok(W.allTodayText(t).length > 100, "hear all of today");
+// Every day of a year is different, in any year (2026 to 2040, leap years too), and across New Year.
+for (let y = 2026; y <= 2040; y++) {
+  const first = W.dayNumber(new Date(y, 0, 1)), last = W.dayNumber(new Date(y, 11, 31));
+  for (const k of W.KIND_IDS) { const got = new Set(); for (let d = first; d <= last; d++) got.add(W.itemFor(k, d)); ok(got.size === last - first + 1, k + ": all " + (last - first + 1) + " days of " + y + " are different"); }
+}
+for (const k of W.KIND_IDS) for (let start = t - 400; start < t + 400; start += 37) { const got = new Set(); for (let d = start; d < start + 366; d++) got.add(W.itemFor(k, d)); ok(got.size === 366, k + ": any 366 days in a row are different"); }
 
 // Saving, streaks and favorites
 const s = W.newSave();
