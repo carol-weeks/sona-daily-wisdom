@@ -18,7 +18,7 @@ const WWW = GLib.getenv("SONA_WISDOM_WWW") || GLib.build_filenamev([HERE, "..", 
 const SILENT = !!GLib.getenv("SONA_WISDOM_SILENT");   // tests: no speech, no sound
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const NS = (0, eval)(["wisdom.js", "sounds.js"].map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, QUOTES, VERSES, WORDS, JOKES, KINDS, KIND_IDS, HELP_TEXT, dayNumber, dayName, itemFor, itemText, orderFor, favId, parseFav, newSave, fixSave, visit, toggleFav, isFav, learnWord, statsLines, allTodayText, answer, isSafeLink, QUESTIONS, SONGS, ANIMALS, HOLIDAYS, nextDayFor, randomDay, meetAnimal, SK })");
+  "\n;({ VERSION, QUOTES, VERSES, WORDS, JOKES, KINDS, KIND_IDS, HELP_TEXT, dayNumber, dayName, itemFor, itemText, orderFor, favId, parseFav, newSave, fixSave, visit, toggleFav, isFav, learnWord, statsLines, allTodayText, answer, isSafeLink, QUESTIONS, SONGS, ANIMALS, HOLIDAYS, nextDayFor, randomDay, meetAnimal, tasteFood, FOODS, SK })");
 
 // ---- Settings and people ------------------------------------------------------------------------
 const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "sona-daily-wisdom"]);
@@ -229,7 +229,7 @@ class Win {
       ...cards, this.button("Hear _all of today", () => this.readAll(), "Key A"), this.button("My fa_vorites (" + s.favorites.length + ")", () => this.favPage(), "Key V"),
       this.button("My _progress", () => this.statsPage()), this.button("Sign in and save progre_ss", () => this.accountPage()), this.button("Se_ttings", () => this.settingsPage()),
       this.button("_Help", () => this.helpPage(() => this.homePage())), this.button(this.user ? "Sign _out" : "Sign _in", () => this.signInPage()), this.button("_Quit", () => this.quit())], first[0]);
-    this.say((greet ? greet + " " : "") + "Today is " + NS.dayName(t) + ". Choose the quote, Bible verse, word, joke, question, song, animal or silly holiday of the day, or Hear all of today. Keys 1 to 8 open them.", true);
+    this.say((greet ? greet + " " : "") + "Today is " + NS.dayName(t) + ". Choose the quote, Bible verse, word, joke, question, song, animal, silly holiday or food of the day, or Hear all of today. Keys 1 to 9 open them.", true);
   }
   readAll() { this.audio.play("chime"); this.say("Here is all of today. " + NS.allTodayText(this.today), true); const s = this.save(); s.jokesHeard += 1; NS.learnWord(s, NS.itemFor("word", this.today)); this.persist(); }
   // ---- a card: one quote, verse, word or joke
@@ -265,6 +265,7 @@ class Win {
     this.page("card", title, items, kind === "joke" ? this.punchBtn : kind === "question" ? this.choiceBtns[0] : read);
     if (kind === "word") { NS.learnWord(s, idx); this.persist(); }
     if (kind === "animal") { NS.meetAnimal(s, idx); this.persist(); }
+    if (kind === "food") { NS.tasteFood(s, idx); this.persist(); }
     this.audio.play(k.sound);
     const intro = (note ? note + " " : "") + title + (fav ? ", one of your favorites" : "") + ". ";
     if (this.settings.autoRead) this.say(intro + it.speech + (kind === "joke" ? (this.settings.punchPause ? "" : " ... Press Space for the punchline.") : kind === "question" ? " ... Press 1, 2 or 3 to answer." : kind === "song" ? " ... Press L to listen." : ""), true);
@@ -431,11 +432,12 @@ function selfTest(w) {
   w.cardPage("question", w.today); w.pick(0); if (w.save().questionsAnswered !== 1) throw new Error("answer not counted");
   w.cardPage("song", w.today); w.listen(); if (w.save().songsPlayed !== 1) throw new Error("listen not counted");
   w.cardPage("animal", w.today); if (w.save().animalsMet.length < 1) throw new Error("animal not counted");
+  w.cardPage("food", w.today); if (w.save().foodsTasted.length < 1) throw new Error("food not counted");
   w.cardPage("holiday", w.today); w.randomCard(); w.cardPage("holiday", w.today); w.toggleFav(); w.openFav(NS.parseFav(w.save().favorites[0])); if (w.card.kind !== "holiday" || w.card.day !== w.today) throw new Error("holiday favorite opened the wrong day"); w.toggleFav();
   w.cardPage("quote", w.today); w.toggleFav(); if (w.save().favorites.length !== 1) throw new Error("favorite not saved");
   const f = NS.parseFav(w.save().favorites[0]); w.openFav(f); if (w.card.idx !== f.index) throw new Error("favorite opened the wrong one");
   w.copy(); w.readAll(); w.favPage(); w.statsPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {}); w.signInPage(); w.newProfilePage(); w.homePage();
-  print("SELFTEST OK " + NS.QUOTES.length + " quotes, " + NS.VERSES.length + " verses, " + NS.WORDS.length + " words, " + NS.JOKES.length + " jokes, " + NS.QUESTIONS.length + " questions, " + NS.SONGS.length + " songs, " + NS.ANIMALS.length + " animals, " + NS.HOLIDAYS.length + " holidays");
+  print("SELFTEST OK " + NS.QUOTES.length + " quotes, " + NS.VERSES.length + " verses, " + NS.WORDS.length + " words, " + NS.JOKES.length + " jokes, " + NS.QUESTIONS.length + " questions, " + NS.SONGS.length + " songs, " + NS.ANIMALS.length + " animals, " + NS.HOLIDAYS.length + " holidays, " + NS.FOODS.length + " foods");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });

@@ -146,7 +146,7 @@ function homePage(greet) {
   page("home", "Daily Wisdom for " + dayName(today), [p_((user ? user + ", your" : "Your") + " streak: " + s.streak + (s.streak === 1 ? " day." : " days in a row."), "big"),
     ...cards, btn("Hear all of today", readAll, "Key A"), btn("My favorites (" + s.favorites.length + ")", favPage, "Key V"), btn("My progress", statsPage),
     btn("Sign in and save progress", accountPage), btn("Settings", settingsPage), btn("Help", () => helpPage(() => homePage())), btn(user ? "Sign out" : "Sign in", () => signInPage())], cards[0], () => signInPage());
-  say((greet ? greet + " " : "") + "Today is " + dayName(today) + ". Choose the quote, Bible verse, word, joke, question, song, animal or silly holiday of the day, or Hear all of today.", true);
+  say((greet ? greet + " " : "") + "Today is " + dayName(today) + ". Choose the quote, Bible verse, word, joke, question, song, animal, silly holiday or food of the day, or Hear all of today.", true);
 }
 function readAll() { play("chime"); say("Here is all of today. " + allTodayText(today), true); const s = save(); s.jokesHeard += 1; learnWord(s, itemFor("word", today)); persist(); }
 
@@ -177,6 +177,7 @@ function cardPage(kind, day, note) {
   page("card", title, [box, read, punchB, listenB, kind === "word" ? btn("Spell the word", () => say("Spelled: " + it.spell, true), "Key S") : null, row], punchB || firstChoice || read, () => homePage());
   if (kind === "word") { learnWord(s, idx); persist(); }
   if (kind === "animal") { meetAnimal(s, idx); persist(); }
+  if (kind === "food") { tasteFood(s, idx); persist(); }
   play(k.sound);
   const intro = (note ? note + " " : "") + title + (fav ? ", one of your favorites" : "") + ". ";
   if (S.autoRead) say(intro + it.speech + (kind === "joke" && !S.punchPause ? " ... Press Show the punchline when you are ready." : kind === "question" ? " ... Choose 1, 2 or 3." : kind === "song" ? " ... Choose Listen to hear it." : ""), true);

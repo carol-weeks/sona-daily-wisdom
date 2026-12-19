@@ -55,6 +55,7 @@ app.whenReady().then(async () => {
       const md = new Date(); const when = ["January","February","March","April","May","June","July","August","September","October","November","December"][md.getMonth()] + " " + md.getDate();
       ok(document.querySelector(".card").textContent.includes(when), "holiday is for today's date: " + when);
       key("ArrowRight"); ok(document.title.startsWith("Silly holiday for"), "next holiday");
+      key("Escape"); key("9"); ok(document.title.startsWith("Food of the day"), "food: " + document.title); ok(saved().users.Sam.save.foodsTasted.length === 1, "food counted");
       key("Escape"); go("Hear all of today"); ok(said.some(t => t.startsWith("Here is all of today") && t.includes("Joke of the day")), "hear all");
       go("My favorites"); const favs = btns().filter(b => b.textContent.startsWith("Quote: ")); ok(favs.length === 1, "favorite listed"); favs[0].click();
       ok(document.querySelector(".card .head").textContent === q1, "favorite opens"); go("Remove from favorites"); ok(saved().users.Sam.save.favorites.length === 0, "favorite removed");
@@ -65,7 +66,7 @@ app.whenReady().then(async () => {
       key("1"); ok(said[said.length - 1].includes("Press Read it again"), "no auto read when off"); key("Escape");
       go("Help"); ok(document.body.textContent.includes("King James"), "help"); go("Back");
       go("Sign out"); go("Continue as a guest"); key("4"); document.querySelector("h1").focus(); key(" "); ok(!/hidden/.test(document.querySelector(".card p.big").textContent), "space shows punchline");
-      return "OK: all eight cards, favorites, progress, settings and sign in work; " + said.length + " messages spoken";
+      return "OK: all nine cards, favorites, progress, settings and sign in work; " + said.length + " messages spoken";
     })()`);
   } catch (e) { out = "FAIL " + e.message; }
   console.log(out);

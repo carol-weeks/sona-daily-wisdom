@@ -5,7 +5,7 @@
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const ctx = {}; vm.createContext(ctx);
 for (const f of ["wisdom.js", "sounds.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "www", f), "utf8"), ctx, { filename: f });
-const W = vm.runInContext("({ QUOTES, VERSES, WORDS, JOKES, QUESTIONS, SONGS, ANIMALS, HOLIDAYS, monthDay, nextDayFor, randomDay, meetAnimal, choices, answer, songLink, isSafeLink, KINDS, KIND_IDS, dayNumber, dayName, itemFor, itemText, orderFor, parseFav, newSave, fixSave, visit, toggleFav, isFav, learnWord, statsLines, allTodayText, SK })", ctx);
+const W = vm.runInContext("({ QUOTES, VERSES, WORDS, JOKES, QUESTIONS, SONGS, ANIMALS, HOLIDAYS, FOODS, tasteFood, monthDay, nextDayFor, randomDay, meetAnimal, choices, answer, songLink, isSafeLink, KINDS, KIND_IDS, dayNumber, dayName, itemFor, itemText, orderFor, parseFav, newSave, fixSave, visit, toggleFav, isFav, learnWord, statsLines, allTodayText, SK })", ctx);
 let fails = 0, checks = 0;
 function ok(cond, msg) { checks++; if (!cond) { fails++; console.log("FAIL: " + msg); } }
 
@@ -17,7 +17,7 @@ for (const k of W.KIND_IDS) {
     const key = (k === "word" ? e[0] : e[0]).toLowerCase();
     ok(!seen.has(key), k + " " + i + " is a repeat: " + key); seen.add(key);
     ok(e.every(x => typeof x === "string" && x.trim() === x && x.length > 0), k + " " + i + " has an empty or untrimmed part");
-    ok(e.length === ({ word: 5, question: 5, song: 4, animal: 4, holiday: 3 }[k] || 2), k + " " + i + " has the wrong number of parts");
+    ok(e.length === ({ word: 5, question: 5, song: 4, animal: 4, holiday: 3, food: 4 }[k] || 2), k + " " + i + " has the wrong number of parts");
     const t = W.itemText(k, i);
     ok(t && t.speech && t.copy && t.head && t.label, k + " " + i + " text");
     ok(!/[<>]/.test(e.join(" ")), k + " " + i + " has < or >");
@@ -37,6 +37,7 @@ const spots = [0, 0, 0]; W.QUESTIONS.forEach((q, i) => spots[W.choices(i).right]
 ok(spots.every(n => n > W.QUESTIONS.length / 5), "right answers are spread over 1, 2 and 3: " + spots);
 W.SONGS.forEach((g, i) => { ok(/[.!?]$/.test(g[3]), "song " + i + " fact ends"); ok(W.isSafeLink(W.songLink(i)), "song " + i + " link"); });
 W.ANIMALS.forEach((a, i) => { ok(/[.!?]$/.test(a[3]), "animal " + i + " fact ends"); ok(/^[A-Z]/.test(a[1]), "animal " + i + " group"); });
+W.FOODS.forEach((f, i) => { ok(/[.!?]$/.test(f[3]), "food " + i + " fact ends"); ok(/^[A-Z]/.test(f[1]), "food " + i + " kind"); });
 ok(W.HOLIDAYS.length === 366, "a silly holiday for every date of a leap year");
 W.HOLIDAYS.forEach((h, i) => ok(/^\d\d-\d\d$/.test(h[0]) && /[.!?]$/.test(h[2]), "holiday " + i + " format"));
 ok(W.itemText("holiday", W.itemFor("holiday", W.dayNumber(new Date(2027, 0, 25)))).head === "Opposite Day", "Opposite Day is January 25");
@@ -84,7 +85,8 @@ const bad = W.fixSave({ favorites: ["verse:0", "verse:0", "nope:1", "joke:99999"
 ok(bad.favorites.length === 1 && bad.streak === 0 && bad.wordsLearned.length === 1, "broken save is repaired");
 ok(W.fixSave(null).favorites.length === 0, "missing save");
 W.meetAnimal(s, 3); W.meetAnimal(s, 3); ok(s.animalsMet.length === 1, "an animal counts once");
-ok(W.statsLines(s).length === 9, "progress lines");
+W.tasteFood(s, 2); W.tasteFood(s, 2); ok(s.foodsTasted.length === 1, "a food counts once");
+ok(W.statsLines(s).length === 10, "progress lines");
 const qi = 5, rc = W.choices(qi).right;
 let a = W.answer(s, qi, (rc + 1) % 3); ok(!a.right && a.first && s.questionsAnswered === 1 && s.questionsRight === 0, "wrong answer counted");
 a = W.answer(s, qi, rc); ok(a.right && !a.first && s.questionsAnswered === 1 && s.questionsRight === 0, "second try does not count");

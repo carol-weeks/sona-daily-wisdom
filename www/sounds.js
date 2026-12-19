@@ -53,7 +53,7 @@ var SOUND_GUIDE = {
   chime: "wind chimes for a quote", bell: "a church bell for a Bible verse", page: "a page turning for a word",
   drum: "a short drum roll before a joke", rimshot: "a ba-dum-tss after the punchline", sparkle: "a sparkle when you save a favorite",
   unsave: "a soft falling tone when you take away a favorite", quiz: "a game-show ding-ding for a question", tune: "a little melody for a song",
-  right: "a happy rising chime for a right answer", animal: "bird chirps for an animal", party: "a party horn for a silly holiday", copy: "a quick pop when something is copied", wrong: "a gentle low tone when something can't be done"
+  right: "a happy rising chime for a right answer", animal: "bird chirps for an animal", party: "a party horn for a silly holiday", food: "a fork tapping a plate and a sizzle for food", copy: "a quick pop when something is copied", wrong: "a gentle low tone when something can't be done"
 };
 var SOUNDS = {
   click: b => tone(b, 0, 0.04, 1400, 1200, "sine", 0.25, 0, "pluck"),
@@ -72,6 +72,7 @@ var SOUNDS = {
   tune: b => { [67, 72, 76, 79, 76, 81, 79].forEach((m, i) => tone(b, i * 0.14, 0.3, mtof(m), mtof(m), "tri", 0.18, -0.4 + i * 0.13, "pluck")); tone(b, 0, 1.1, mtof(48), mtof(48), "sine", 0.12, 0, "pad"); },
   animal: b => { for (let i = 0; i < 3; i++) { const t = i * 0.16, p = i % 2 ? 0.4 : -0.4; tone(b, t, 0.07, 3200, 4200, "sine", 0.18, p, "pluck"); tone(b, t + 0.07, 0.06, 4200, 3000, "sine", 0.15, p, "pluck"); } },
   party: b => { tone(b, 0, 0.35, 330, 520, "tri", 0.25, -0.2, ""); tone(b, 0, 0.35, 335, 525, "tri", 0.12, 0.2, ""); tone(b, 0.38, 0.5, 520, 520, "tri", 0.25, 0, "pluck"); for (let i = 0; i < 6; i++) tone(b, 0.4 + i * 0.05, 0.25, 1500 + i * 300, 1500 + i * 300, "sine", 0.06, -0.6 + i * 0.25, "pluck"); },
+  food: b => { noise(b, 0, 0.6, 0.06, -0.3, 3); noise(b, 0.05, 0.55, 0.05, 0.3, 4); tone(b, 0.15, 0.4, 2600, 2600, "bell", 0.15, 0.2, "pluck"); tone(b, 0.35, 0.4, 2900, 2900, "bell", 0.12, -0.2, "pluck"); },
   right: b => { [72, 76, 79, 84].forEach((m, i) => tone(b, i * 0.07, 0.35, mtof(m), mtof(m), "tri", 0.25, -0.3 + i * 0.2, "pluck")); tone(b, 0.28, 0.5, mtof(88), mtof(88), "sine", 0.12, 0, "pluck"); }
 };
 var SOUND_NAMES = Object.keys(SOUNDS);
@@ -80,7 +81,7 @@ function finish(b) {
   if (peak > 0.95) { const g = 0.95 / peak; for (let i = 0; i < b.l.length; i++) { b.l[i] *= g; b.r[i] *= g; } }
   return b;
 }
-var SOUND_LEN = { animal: 0.6, party: 1, quiz: 1, tune: 1.3, right: 0.9, hello: 1.8, chime: 1.8, bell: 2.4, rimshot: 1.2, drum: 0.8, sparkle: 0.8 };
+var SOUND_LEN = { food: 0.8, animal: 0.6, party: 1, quiz: 1, tune: 1.3, right: 0.9, hello: 1.8, chime: 1.8, bell: 2.4, rimshot: 1.2, drum: 0.8, sparkle: 0.8 };
 function makeSound(name) { const b = sbuf(SOUND_LEN[name] || 0.5); (SOUNDS[name] || SOUNDS.click)(b); return finish(b); }
 
 // ---- The calm tune (original): soft chords with a gentle melody, about 32 seconds, loops.
