@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Sona Daily Wisdom: checks the content, the daily choice, saving and the sounds.
+// Run: node tests/test_wisdom.js
+"use strict";
+const fs = require("fs"), path = require("path"), vm = require("vm");
+const ctx = {}; vm.createContext(ctx);
+for (const f of ["wisdom.js", "sounds.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "www", f), "utf8"), ctx, { filename: f });
+const W = vm.runInContext("({ QUOTES, VERSES, WORDS, JOKES, KINDS, KIND_IDS, dayNumber, dayName, itemFor, itemText, orderFor, parseFav, newSave, fixSave, visit, toggleFav, isFav, learnWord, statsLines, allTodayText, SK })", ctx);
+let fails = 0, checks = 0;
+function ok(cond, msg) { checks++; if (!cond) { fails++; console.log("FAIL: " + msg); } }
+
+// Content
+ok(W.QUOTES.length >= 100 && W.VERSES.length >= 100 && W.WORDS.length >= 100 && W.JOKES.length >= 100, "at least 100 of each");
+for (const k of W.KIND_IDS) {
+  const list = W.KINDS[k].list, seen = new Set();
+  list.forEach((e, i) => {
+    const key = (k === "word" ? e[0] : e[0]).toLowerCase();
+    ok(!seen.has(key), k + " " + i + " is a repeat: " + key); seen.add(key);
+    ok(e.every(x => typeof x === "string" && x.trim() === x && x.length > 0), k + " " + i + " has an empty or untrimmed part");
+    ok(e.length === (k === "word" ? 5 : 2), k + " " + i + " has the wrong number of parts");
+    const t = W.itemText(k, i);
+    ok(t && t.speech && t.copy && t.head && t.label, k + " " + i + " text");
+    ok(!/[<>]/.test(e.join(" ")), k + " " + i + " has < or >");
+  });
+}
+W.VERSES.forEach((v, i) => ok(/^(\d )?[A-Z][a-z]+( of [A-Z][a-z]+)? \d+:\d+(-\d+)?$/.test(v[1]), "verse reference " + i + ": " + v[1]));
+W.WORDS.forEach((w, i) => { ok(/^[a-z]+$/.test(w[0]), "word " + i + " letters"); ok(["noun", "verb", "adjective", "adverb"].includes(w[2]), "word " + i + " kind"); ok(/[.!?]$/.test(w[4]), "word " + i + " example ends"); });
+W.JOKES.forEach((j, i) => ok(/[?.]$/.test(j[0]) || /\.\.\.$/.test(j[0]), "joke " + i + " setup ends"));
+
+// The daily choice: same for a date, every item comes up once per round, and neighbors differ.
+const t = W.dayNumber(new Date(2026, 11, 18));
+ok(W.dayName(t) === "Friday, December 18, 2026", "day name: " + W.dayName(t));
+ok(W.dayNumber(new Date(2026, 11, 18, 23, 59)) === t && W.dayNumber(new Date(2026, 11, 19, 0, 1)) === t + 1, "day changes at midnight");
+for (const k of W.KIND_IDS) {
+  const n = W.KINDS[k].list.length, got = new Set();
+  for (let d = t; d < t + n; d++) got.add(W.itemFor(k, d));
+  ok(got.size === n, k + ": every item comes once in " + n + " days");
+  ok(W.itemFor(k, t) === W.itemFor(k, t + n), k + ": repeats after a full round");
+  ok(W.itemFor(k, -5) >= 0 && W.itemFor(k, -5) < n, k + ": works for any day");
+  let same = 0; for (let d = t; d < t + 60; d++) if (W.itemFor(k, d) === W.itemFor(k, d + 1)) same++;
+  ok(same === 0, k + ": two days in a row are different");
+}
+ok(W.allTodayText(t).length > 100, "hear all of today");
+
+// Saving, streaks and favorites
+const s = W.newSave();
+ok(/^Welcome!/.test(W.visit(s, t)) && s.streak === 1 && s.daysVisited === 1, "first visit");
+ok(W.visit(s, t) === "" && s.daysVisited === 1, "same day again");
+ok(/2 days in a row/.test(W.visit(s, t + 1)) && s.streak === 2, "next day streak");
+W.visit(s, t + 5); ok(s.streak === 1 && s.bestStreak === 2 && s.daysVisited === 3, "missed days restart the streak");
+ok(W.toggleFav(s, "joke", 3) === true && W.isFav(s, "joke", 3), "add favorite");
+ok(W.toggleFav(s, "joke", 3) === false && !W.isFav(s, "joke", 3), "remove favorite");
+W.toggleFav(s, "verse", 0); W.learnWord(s, 4); W.learnWord(s, 4);
+ok(s.wordsLearned.length === 1, "a word counts once");
+const back = W.fixSave(JSON.parse(JSON.stringify(s)));
+ok(back.favorites[0] === "verse:0" && back.streak === 1, "save survives JSON");
+const bad = W.fixSave({ favorites: ["verse:0", "verse:0", "nope:1", "joke:99999"], streak: "x", wordsLearned: [1, 1, "a"] });
+ok(bad.favorites.length === 1 && bad.streak === 0 && bad.wordsLearned.length === 1, "broken save is repaired");
+ok(W.fixSave(null).favorites.length === 0, "missing save");
+ok(W.statsLines(s).length === 6, "progress lines");
+// Opening a favorite finds the day it comes round
+for (const k of W.KIND_IDS) { const o = W.orderFor(k), n = o.length, idx = 7, pos = o.indexOf(idx); ok(W.itemFor(k, t + ((pos - (t % n)) % n + n) % n) === idx, k + ": favorite day"); }
+
+// Sounds: 24-bit, 48,000 Hz, stereo
+for (const name of W.SK.SOUND_NAMES.concat(["music"])) {
+  const b = name === "music" ? W.SK.makeMusic("calm") : W.SK.makeSound(name), wav = W.SK.wavBytes(b), v = new DataView(wav.buffer);
+  ok(v.getUint16(22, true) === 2 && v.getUint32(24, true) === 48000 && v.getUint16(34, true) === 24, name + ": 24-bit 48 kHz stereo");
+  let peak = 0; for (let i = 0; i < b.l.length; i++) peak = Math.max(peak, Math.abs(b.l[i]), Math.abs(b.r[i]));
+  ok(peak > 0.02 && peak <= 0.951, name + ": loud enough and not clipped (" + peak.toFixed(3) + ")");
+}
+console.log(fails ? fails + " of " + checks + " checks failed" : "All " + checks + " checks passed");
+process.exit(fails ? 1 : 0);
