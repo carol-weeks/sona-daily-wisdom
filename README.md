@@ -1,7 +1,8 @@
 # Sona Daily Wisdom
 
 A quote, a Bible verse, a word with its meaning, a joke, a question with three
-choices, a song, an animal and a silly holiday, new every day of the year: none of them repeats within a year, leap years too. Made
+choices, a song, an animal, a silly holiday and a food, new every day of the
+year: none of them repeats within a year, leap years too. Made
 for blind and sighted people alike.
 
 Everyone gets the same set on the same day, so you can share them with family
@@ -30,6 +31,8 @@ Listen button uses the internet.
   Day on January 25 and National Hamburger Day on May 28. The holiday follows
   the calendar, so it is on the same date every year. These fun days are
   informal, and other calendars sometimes list them on other dates.
+- 371 foods: fruits, vegetables, dishes from around the world, desserts,
+  snacks and drinks, each with where it comes from and a fun fact.
 
 Each day picks one of each, and there are more than 366 of each, so every day
 of the year is different. You can also go to the next or previous one, jump
@@ -44,13 +47,13 @@ back to today, or pick one at random.
 - Sounds tell you what opened: wind chimes for a quote, a church bell for a
   verse, a page turning for a word, a drum roll for a joke, a game-show ding for
   a question, a little melody for a song, bird chirps for an animal, and a party
-  horn for a silly holiday.
+  horn for a silly holiday, and a sizzle and a fork on a plate for a food.
 - Large text, high contrast and voice speed are in Settings.
 
 ## Keys
 
 - Home: 1 quote, 2 Bible verse, 3 word, 4 joke, 5 question, 6 song, 7 animal,
-  8 silly holiday, A hear all of today, V favorites.
+  8 silly holiday, 9 food, A hear all of today, V favorites.
 - On a card: R read again, Right arrow or N next, Left arrow or P previous,
   T today, Z random, F favorite, C copy, S spell the word, Space show the
   punchline, 1, 2 or 3 answer the question, L listen to the song, Escape go back.
