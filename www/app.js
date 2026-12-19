@@ -139,16 +139,16 @@ function useProfile(n, fresh) {
 // ---- Home -------------------------------------------------------------------------------------------
 function homePage(greet) {
   music("calm");
-  const s = save(), cards = KIND_IDS.map(k => {
+  const s = save(), done = todayDone(s, today), cards = KIND_IDS.map(k => {
     const it = itemText(k, itemFor(k, today));
-    return btn(KINDS[k].key + ". " + KINDS[k].name, () => cardPage(k, today), k === "joke" ? "Tap to hear today's joke" : k === "question" ? "Tap to answer today's question" : it.label + (it.label.length >= 40 ? "..." : ""));
+    return btn(KINDS[k].key + ". " + KINDS[k].name + (done.indexOf(k) >= 0 ? " (read)" : ""), () => cardPage(k, today), k === "joke" ? "Tap to hear today's joke" : k === "question" ? "Tap to answer today's question" : it.label + (it.label.length >= 40 ? "..." : ""));
   });
-  page("home", "Daily Wisdom for " + dayName(today), [p_((user ? user + ", your" : "Your") + " streak: " + s.streak + (s.streak === 1 ? " day." : " days in a row."), "big"),
+  page("home", "Daily Wisdom for " + dayName(today), [p_((user ? user + ", your" : "Your") + " streak: " + s.streak + (s.streak === 1 ? " day." : " days in a row."), "big"), p_(todayLine(s, today)),
     ...cards, btn("Hear all of today", readAll, "Key A"), btn("My favorites (" + s.favorites.length + ")", favPage, "Key V"), btn("My progress", statsPage),
     btn("Sign in and save progress", accountPage), btn("Settings", settingsPage), btn("Help", () => helpPage(() => homePage())), btn(user ? "Sign out" : "Sign in", () => signInPage())], cards[0], () => signInPage());
-  say((greet ? greet + " " : "") + "Today is " + dayName(today) + ". Choose the quote, Bible verse, word, joke, question, song, animal, silly holiday or food of the day, or Hear all of today.", true);
+  say((greet ? greet + " " : "") + "Today is " + dayName(today) + ". Choose the quote, Bible verse, word, joke, question, song, animal, silly holiday or food of the day, or Hear all of today. " + todayLine(s, today), true);
 }
-function readAll() { play("chime"); say("Here is all of today. " + allTodayText(today), true); const s = save(); s.jokesHeard += 1; learnWord(s, itemFor("word", today)); persist(); }
+function readAll() { play("chime"); say("Here is all of today. " + allTodayText(today), true); const s = save(); s.jokesHeard += 1; markAllToday(s, today); persist(); }
 
 // ---- A card: one quote, verse, word or joke --------------------------------------------------------------
 let card = null, punchP = null, favB = null;
@@ -175,9 +175,7 @@ function cardPage(kind, day, note) {
   const punchB = kind === "joke" ? btn("Show the punchline", showPunch, "Space") : null;
   const listenB = kind === "song" ? btn("Listen: open a YouTube search", listen, "Key L") : null;
   page("card", title, [box, read, punchB, listenB, kind === "word" ? btn("Spell the word", () => say("Spelled: " + it.spell, true), "Key S") : null, row], punchB || firstChoice || read, () => homePage());
-  if (kind === "word") { learnWord(s, idx); persist(); }
-  if (kind === "animal") { meetAnimal(s, idx); persist(); }
-  if (kind === "food") { tasteFood(s, idx); persist(); }
+  markSeen(s, kind, idx, day === today ? today : null); persist();
   play(k.sound);
   const intro = (note ? note + " " : "") + title + (fav ? ", one of your favorites" : "") + ". ";
   if (S.autoRead) say(intro + it.speech + (kind === "joke" && !S.punchPause ? " ... Press Show the punchline when you are ready." : kind === "question" ? " ... Choose 1, 2 or 3." : kind === "song" ? " ... Choose Listen to hear it." : ""), true);
@@ -231,7 +229,7 @@ function favPage() {
   say(kids.length ? "My favorites. You have " + kids.length + ". Choose one to open it." : "You have no favorites yet. On any card, choose Save to favorites.", true);
 }
 function openFav(f) { cardPage(f.kind, nextDayFor(f.kind, f.index, today)); }
-function statsPage() { const lines = statsLines(save()), back = btn("Back", () => homePage()); page("stats", "My progress", lines.map(l => p_(l)).concat([back]), back, () => homePage()); say(lines.join(" "), true); }
+function statsPage() { const lines = statsLines(save(), today), back = btn("Back", () => homePage()); page("stats", "My progress", lines.map(l => p_(l)).concat([back]), back, () => homePage()); say(lines.join(" "), true); }
 function accountPage() {
   const s = save(), kids = []; let text;
   if (user) {

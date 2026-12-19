@@ -5,7 +5,7 @@
 // Bible verses are from the King James Version (public domain).
 // Word definitions and examples were written for this app.
 "use strict";
-var VERSION = "1.4.0";
+var VERSION = "1.5.0";
 
 // [quote, who said it]
 var QUOTES = [
@@ -3651,7 +3651,7 @@ function favId(kind, i) { return kind + ":" + i; }
 function parseFav(id) { const m = /^(quote|verse|word|joke|question|song|animal|holiday|food):(\d+)$/.exec(id || ""); if (!m || !KINDS[m[1]].list[+m[2]]) return null; return { kind: m[1], index: +m[2] }; }
 
 // ---- What is saved for each person ---------------------------------------------------------------
-function newSave() { return { favorites: [], lastDay: 0, streak: 0, bestStreak: 0, daysVisited: 0, jokesHeard: 0, wordsLearned: [], questionsAnswered: 0, questionsRight: 0, answered: [], songsPlayed: 0, animalsMet: [], foodsTasted: [] }; }
+function newSave() { return { favorites: [], lastDay: 0, streak: 0, bestStreak: 0, daysVisited: 0, jokesHeard: 0, wordsLearned: [], questionsAnswered: 0, questionsRight: 0, answered: [], songsPlayed: 0, animalsMet: [], foodsTasted: [], seen: {}, days: {} }; }
 function fixSave(s) {
   const d = newSave();
   if (!s || typeof s !== "object") return d;
@@ -3661,6 +3661,19 @@ function fixSave(s) {
   s.foodsTasted = s.foodsTasted.filter(w => typeof w === "number" && FOODS[w]).filter((w, i, a) => a.indexOf(w) === i);
   s.animalsMet = s.animalsMet.filter(w => typeof w === "number" && ANIMALS[w]).filter((w, i, a) => a.indexOf(w) === i);
   s.answered = s.answered.filter(w => typeof w === "number" && QUESTIONS[w]).filter((w, i, a) => a.indexOf(w) === i);
+  // Progress: which items of each kind have been read, and which kinds were read on each day.
+  if (Array.isArray(s.seen)) s.seen = {};
+  const old = { word: s.wordsLearned, animal: s.animalsMet, food: s.foodsTasted, question: s.answered };
+  for (const k of KIND_IDS) {
+    const list = Array.isArray(s.seen[k]) ? s.seen[k] : [];
+    s.seen[k] = list.concat(old[k] || []).filter(w => typeof w === "number" && KINDS[k].list[w]).filter((w, i, a) => a.indexOf(w) === i);
+  }
+  for (const k of Object.keys(s.seen)) if (!KINDS[k]) delete s.seen[k];
+  if (Array.isArray(s.days)) s.days = {};
+  for (const d of Object.keys(s.days)) {
+    const v = Array.isArray(s.days[d]) ? s.days[d].filter(k => KINDS[k]).filter((k, i, a) => a.indexOf(k) === i) : [];
+    if (!/^\d+$/.test(d) || !v.length) delete s.days[d]; else s.days[d] = v;
+  }
   return s;
 }
 // Call once when the app opens (and when the day changes). Returns a greeting about the streak.
@@ -3681,8 +3694,44 @@ function isFav(s, kind, i) { return s.favorites.indexOf(favId(kind, i)) >= 0; }
 function learnWord(s, i) { if (s.wordsLearned.indexOf(i) < 0) s.wordsLearned.push(i); }
 function meetAnimal(s, i) { if (s.animalsMet.indexOf(i) < 0) s.animalsMet.push(i); }
 function tasteFood(s, i) { if (s.foodsTasted.indexOf(i) < 0) s.foodsTasted.push(i); }
-function statsLines(s) {
-  return ["You have visited on " + s.daysVisited + (s.daysVisited === 1 ? " day." : " days."),
+// Count a card as read: the item for its kind, and the kind for the day it was read on.
+var KEEP_DAYS = 400;
+function markSeen(s, kind, i, today) {
+  if (!KINDS[kind] || !KINDS[kind].list[i]) return;
+  s.seen[kind] = s.seen[kind] || [];
+  if (s.seen[kind].indexOf(i) < 0) s.seen[kind].push(i);
+  if (kind === "word") learnWord(s, i); else if (kind === "animal") meetAnimal(s, i); else if (kind === "food") tasteFood(s, i);
+  if (today === null || today === undefined) return;   // another day's card: counts in the totals only
+  const key = String(today), list = s.days[key] || (s.days[key] = []);
+  if (list.indexOf(kind) < 0) list.push(kind);
+  const keys = Object.keys(s.days).map(Number).sort((a, b) => a - b);
+  while (keys.length > KEEP_DAYS) delete s.days[String(keys.shift())];
+}
+// Mark all of today's cards as read (after Hear all of today).
+function markAllToday(s, today) { for (const k of KIND_IDS) markSeen(s, k, itemFor(k, today), today); }
+function todayDone(s, today) { return (s.days[String(today)] || []).slice(); }
+function todayLine(s, today) {
+  const done = todayDone(s, today), n = done.length, all = KIND_IDS.length;
+  if (n === 0) return "Today's progress: none of the " + all + " read yet.";
+  if (n === all) return "Today's progress: all " + all + " read. Well done!";
+  return "Today's progress: " + n + " of " + all + " read. Still to go: " + KIND_IDS.filter(k => done.indexOf(k) < 0).map(k => KINDS[k].short.toLowerCase()).join(", ") + ".";
+}
+var PLURAL = { quote: "Quotes", verse: "Bible verses", word: "Words", joke: "Jokes", question: "Questions", song: "Songs", animal: "Animals", holiday: "Silly holidays", food: "Foods" };
+function progressLines(s, today) {
+  const lines = [todayLine(s, today)];
+  for (const k of KIND_IDS) {
+    const n = (s.seen[k] || []).length, all = KINDS[k].list.length;
+    lines.push(PLURAL[k] + " read: " + n + " of " + all + ", " + Math.floor(n * 100 / all) + " percent.");
+  }
+  const full = Object.keys(s.days).filter(d => s.days[d].length === KIND_IDS.length).length;
+  lines.push("Days when you read all " + KIND_IDS.length + ": " + full + ".");
+  const week = [];
+  for (let d = today; d > today - 7; d--) week.push(dayName(d).split(",")[0] + " " + (s.days[String(d)] || []).length);
+  lines.push("The last 7 days, read each day: " + week.join(", ") + ".");
+  return lines;
+}
+function statsLines(s, today) {
+  return progressLines(s, today === undefined ? dayNumber() : today).concat(["You have visited on " + s.daysVisited + (s.daysVisited === 1 ? " day." : " days."),
     "Streak: " + s.streak + (s.streak === 1 ? " day" : " days") + " in a row. Best: " + s.bestStreak + ".",
     "Words learned: " + s.wordsLearned.length + " of " + WORDS.length + ".",
     "Jokes heard: " + s.jokesHeard + ".",
@@ -3691,7 +3740,7 @@ function statsLines(s) {
     "Animals met: " + s.animalsMet.length + " of " + ANIMALS.length + ".",
     "Foods learned about: " + s.foodsTasted.length + " of " + FOODS.length + ".",
     "Favorites saved: " + s.favorites.length + ".",
-    "In the app: " + QUOTES.length + " quotes, " + VERSES.length + " Bible verses, " + WORDS.length + " words, " + JOKES.length + " jokes, " + QUESTIONS.length + " questions, " + SONGS.length + " songs, " + ANIMALS.length + " animals, " + FOODS.length + " foods, and a silly holiday for every date."];
+    "In the app: " + QUOTES.length + " quotes, " + VERSES.length + " Bible verses, " + WORDS.length + " words, " + JOKES.length + " jokes, " + QUESTIONS.length + " questions, " + SONGS.length + " songs, " + ANIMALS.length + " animals, " + FOODS.length + " foods, and a silly holiday for every date."]);
 }
 // Everything for one day, read in one go.
 function allTodayText(day) {
@@ -3707,6 +3756,7 @@ var HELP_TEXT = "Sona Daily Wisdom, version " + VERSION + ". Copyright (C) 2026 
   "Every day brings a new quote, Bible verse, word with its meaning, joke, question with three choices, song, animal, silly holiday, and food, and none of them repeats on any day of the year. Everyone gets the same set on the same day, so you can share them with family and friends. Everything is inside the app, so it works without the internet.\n\n" +
   "On the home page, choose one of the nine, or Hear all of today. On each card you can read it aloud again, go to the next or previous one, jump back to today, pick one at random, save it to your favorites, or copy it to share.\n\n" +
   "Jokes keep the punchline hidden until you ask for it. Words can be spelled out letter by letter. For the question, choose answer 1, 2 or 3; only your first answer counts toward your score. For the song, choose Listen to open a YouTube search for it in your web browser; the app itself has no recordings. The silly holiday follows the calendar, so it is the same date every year, like Opposite Day on January 25.\n\n" +
+  "Every card you open counts as read. The home page tells you how many of today's nine you have read, and My progress shows how far you are in each part, with the last seven days.\n\n" +
   "Keys on the home page: 1 quote, 2 Bible verse, 3 word, 4 joke, 5 question, 6 song, 7 animal, 8 silly holiday, 9 food, A hear all of today, V favorites.\n" +
   "Keys on a card: R read again, Right arrow or N next, Left arrow or P previous, T today, Z random, F favorite, C copy, S spell the word, Space or Enter show the punchline, 1, 2 or 3 answer the question, L listen to the song, Escape go back.\n" +
   "Anywhere: F1 help, F2 voice on or off, F3 sound effects on or off, F4 music on or off.\n\n" +

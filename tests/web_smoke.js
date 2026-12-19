@@ -59,7 +59,10 @@ app.whenReady().then(async () => {
       key("Escape"); go("Hear all of today"); ok(said.some(t => t.startsWith("Here is all of today") && t.includes("Joke of the day")), "hear all");
       go("My favorites"); const favs = btns().filter(b => b.textContent.startsWith("Quote: ")); ok(favs.length === 1, "favorite listed"); favs[0].click();
       ok(document.querySelector(".card .head").textContent === q1, "favorite opens"); go("Remove from favorites"); ok(saved().users.Sam.save.favorites.length === 0, "favorite removed");
-      go("Back"); go("My progress"); ok(document.body.textContent.includes("Words learned: 1"), "progress"); go("Back");
+      go("Back"); go("My progress"); ok(document.body.textContent.includes("Words learned: 1"), "progress");
+      ok(/Quotes read: \\d+ of/.test(document.body.textContent) && document.body.textContent.includes("The last 7 days"), "progress for every part"); go("Back");
+      ok(/Today's progress: \\d of 9 read|all 9 read/.test(document.body.textContent), "home shows today's progress");
+      ok(btns().some(b => / \\(read\\)$/.test(b.textContent)), "home marks read parts");
       go("Settings"); const c = document.querySelector("#s_contrast"); c.checked = true; c.dispatchEvent(new Event("change")); ok(document.body.classList.contains("contrast"), "contrast"); 
       const ar = document.querySelector("#s_autoRead"); ar.checked = false; ar.dispatchEvent(new Event("change")); go("Back");
       ok(saved().users.Sam.settings.contrast === true && saved().users.Sam.settings.autoRead === false, "settings saved");

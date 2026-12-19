@@ -18,7 +18,7 @@ const WWW = GLib.getenv("SONA_WISDOM_WWW") || GLib.build_filenamev([HERE, "..", 
 const SILENT = !!GLib.getenv("SONA_WISDOM_SILENT");   // tests: no speech, no sound
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const NS = (0, eval)(["wisdom.js", "sounds.js"].map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, QUOTES, VERSES, WORDS, JOKES, KINDS, KIND_IDS, HELP_TEXT, dayNumber, dayName, itemFor, itemText, orderFor, favId, parseFav, newSave, fixSave, visit, toggleFav, isFav, learnWord, statsLines, allTodayText, answer, isSafeLink, QUESTIONS, SONGS, ANIMALS, HOLIDAYS, nextDayFor, randomDay, meetAnimal, tasteFood, FOODS, SK })");
+  "\n;({ VERSION, QUOTES, VERSES, WORDS, JOKES, KINDS, KIND_IDS, HELP_TEXT, dayNumber, dayName, itemFor, itemText, orderFor, favId, parseFav, newSave, fixSave, visit, toggleFav, isFav, learnWord, statsLines, allTodayText, answer, isSafeLink, QUESTIONS, SONGS, ANIMALS, HOLIDAYS, nextDayFor, randomDay, meetAnimal, tasteFood, FOODS, markSeen, markAllToday, todayDone, todayLine, progressLines, SK })");
 
 // ---- Settings and people ------------------------------------------------------------------------
 const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "sona-daily-wisdom"]);
@@ -219,19 +219,20 @@ class Win {
   // ---- home
   homePage(greet) {
     this.audio.music("calm");
-    const s = this.save(), t = this.today, first = [];
+    const s = this.save(), t = this.today, first = [], done = NS.todayDone(s, t);
     const cards = NS.KIND_IDS.map(k => {
       const k2 = NS.KINDS[k], it = NS.itemText(k, NS.itemFor(k, t));
-      const b = this.button("_" + k2.key + ". " + k2.name, () => this.cardPage(k, t), k === "joke" ? "Tap to hear today's joke" : k === "question" ? "Tap to answer today's question" : it.label + (it.label.length >= 40 ? "..." : ""), k2.key + ". " + k2.name);
+      const read = done.indexOf(k) >= 0 ? " (read)" : "";
+      const b = this.button("_" + k2.key + ". " + k2.name + read, () => this.cardPage(k, t), k === "joke" ? "Tap to hear today's joke" : k === "question" ? "Tap to answer today's question" : it.label + (it.label.length >= 40 ? "..." : ""), k2.key + ". " + k2.name + read);
       first.push(b); return b;
     });
-    this.page("home", "Daily Wisdom for " + NS.dayName(t), [this.label((this.user ? this.user + ", your" : "Your") + " streak: " + s.streak + (s.streak === 1 ? " day." : " days in a row."), "big"),
+    this.page("home", "Daily Wisdom for " + NS.dayName(t), [this.label((this.user ? this.user + ", your" : "Your") + " streak: " + s.streak + (s.streak === 1 ? " day." : " days in a row."), "big"), this.label(NS.todayLine(s, t)),
       ...cards, this.button("Hear _all of today", () => this.readAll(), "Key A"), this.button("My fa_vorites (" + s.favorites.length + ")", () => this.favPage(), "Key V"),
       this.button("My _progress", () => this.statsPage()), this.button("Sign in and save progre_ss", () => this.accountPage()), this.button("Se_ttings", () => this.settingsPage()),
       this.button("_Help", () => this.helpPage(() => this.homePage())), this.button(this.user ? "Sign _out" : "Sign _in", () => this.signInPage()), this.button("_Quit", () => this.quit())], first[0]);
-    this.say((greet ? greet + " " : "") + "Today is " + NS.dayName(t) + ". Choose the quote, Bible verse, word, joke, question, song, animal, silly holiday or food of the day, or Hear all of today. Keys 1 to 9 open them.", true);
+    this.say((greet ? greet + " " : "") + "Today is " + NS.dayName(t) + ". Choose the quote, Bible verse, word, joke, question, song, animal, silly holiday or food of the day, or Hear all of today. Keys 1 to 9 open them. " + NS.todayLine(s, t), true);
   }
-  readAll() { this.audio.play("chime"); this.say("Here is all of today. " + NS.allTodayText(this.today), true); const s = this.save(); s.jokesHeard += 1; NS.learnWord(s, NS.itemFor("word", this.today)); this.persist(); }
+  readAll() { this.audio.play("chime"); this.say("Here is all of today. " + NS.allTodayText(this.today), true); const s = this.save(); s.jokesHeard += 1; NS.markAllToday(s, this.today); this.persist(); }
   // ---- a card: one quote, verse, word or joke
   cardPage(kind, day, note) {
     this.audio.music(null);
@@ -264,9 +265,7 @@ class Win {
       this.button("_Back", () => this.homePage(), "Key Escape")]) row.add(b);
     items.push(row);
     this.page("card", title, items, kind === "joke" ? this.punchBtn : kind === "question" ? this.choiceBtns[0] : read);
-    if (kind === "word") { NS.learnWord(s, idx); this.persist(); }
-    if (kind === "animal") { NS.meetAnimal(s, idx); this.persist(); }
-    if (kind === "food") { NS.tasteFood(s, idx); this.persist(); }
+    NS.markSeen(s, kind, idx, day === this.today ? this.today : null); this.persist();
     this.audio.play(k.sound);
     const intro = (note ? note + " " : "") + title + (fav ? ", one of your favorites" : "") + ". ";
     if (this.settings.autoRead) this.say(intro + it.speech + (kind === "joke" ? (this.settings.punchPause ? "" : " ... Press Space for the punchline.") : kind === "question" ? " ... Press 1, 2 or 3 to answer." : kind === "song" ? " ... Press L to listen." : ""), true);
@@ -336,7 +335,7 @@ class Win {
     this.cardPage(f.kind, NS.nextDayFor(f.kind, f.index, this.today));
   }
   statsPage() {
-    const lines = NS.statsLines(this.save()), back = this.button("_Back", () => this.homePage());
+    const lines = NS.statsLines(this.save(), this.today), back = this.button("_Back", () => this.homePage());
     this.page("stats", "My progress", lines.map(l => this.label(l)).concat([back]), back);
     this.say(lines.join(" "), true);
   }
@@ -437,7 +436,7 @@ function selfTest(w) {
   w.cardPage("holiday", w.today); w.randomCard(); w.cardPage("holiday", w.today); w.toggleFav(); w.openFav(NS.parseFav(w.save().favorites[0])); if (w.card.kind !== "holiday" || w.card.day !== w.today) throw new Error("holiday favorite opened the wrong day"); w.toggleFav();
   w.cardPage("quote", w.today); w.toggleFav(); if (w.save().favorites.length !== 1) throw new Error("favorite not saved");
   const f = NS.parseFav(w.save().favorites[0]); w.openFav(f); if (w.card.idx !== f.index) throw new Error("favorite opened the wrong one");
-  w.copy(); w.readAll(); w.favPage(); w.statsPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {}); w.signInPage(); w.newProfilePage(); w.homePage();
+  w.copy(); w.readAll(); if (NS.todayDone(w.save(), w.today).length !== NS.KIND_IDS.length) throw new Error("hear all did not count all nine"); w.favPage(); w.statsPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {}); w.signInPage(); w.newProfilePage(); w.homePage();
   print("SELFTEST OK " + NS.QUOTES.length + " quotes, " + NS.VERSES.length + " verses, " + NS.WORDS.length + " words, " + NS.JOKES.length + " jokes, " + NS.QUESTIONS.length + " questions, " + NS.SONGS.length + " songs, " + NS.ANIMALS.length + " animals, " + NS.HOLIDAYS.length + " holidays, " + NS.FOODS.length + " foods");
   w.quit();
 }
