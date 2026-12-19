@@ -5,7 +5,7 @@
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const ctx = {}; vm.createContext(ctx);
 for (const f of ["wisdom.js", "sounds.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "www", f), "utf8"), ctx, { filename: f });
-const W = vm.runInContext("({ QUOTES, VERSES, WORDS, JOKES, KINDS, KIND_IDS, dayNumber, dayName, itemFor, itemText, orderFor, parseFav, newSave, fixSave, visit, toggleFav, isFav, learnWord, statsLines, allTodayText, SK })", ctx);
+const W = vm.runInContext("({ QUOTES, VERSES, WORDS, JOKES, QUESTIONS, SONGS, choices, answer, songLink, isSafeLink, KINDS, KIND_IDS, dayNumber, dayName, itemFor, itemText, orderFor, parseFav, newSave, fixSave, visit, toggleFav, isFav, learnWord, statsLines, allTodayText, SK })", ctx);
 let fails = 0, checks = 0;
 function ok(cond, msg) { checks++; if (!cond) { fails++; console.log("FAIL: " + msg); } }
 
@@ -17,7 +17,7 @@ for (const k of W.KIND_IDS) {
     const key = (k === "word" ? e[0] : e[0]).toLowerCase();
     ok(!seen.has(key), k + " " + i + " is a repeat: " + key); seen.add(key);
     ok(e.every(x => typeof x === "string" && x.trim() === x && x.length > 0), k + " " + i + " has an empty or untrimmed part");
-    ok(e.length === (k === "word" ? 5 : 2), k + " " + i + " has the wrong number of parts");
+    ok(e.length === ({ word: 5, question: 5, song: 4 }[k] || 2), k + " " + i + " has the wrong number of parts");
     const t = W.itemText(k, i);
     ok(t && t.speech && t.copy && t.head && t.label, k + " " + i + " text");
     ok(!/[<>]/.test(e.join(" ")), k + " " + i + " has < or >");
@@ -26,6 +26,17 @@ for (const k of W.KIND_IDS) {
 W.VERSES.forEach((v, i) => ok(/^(\d )?[A-Z][a-z]+( of [A-Z][a-z]+)? \d+:\d+(-\d+)?$/.test(v[1]), "verse reference " + i + ": " + v[1]));
 W.WORDS.forEach((w, i) => { ok(/^[a-z]+$/.test(w[0]), "word " + i + " letters"); ok(["noun", "verb", "adjective", "adverb"].includes(w[2]), "word " + i + " kind"); ok(/[.!?]$/.test(w[4]), "word " + i + " example ends"); });
 W.JOKES.forEach((j, i) => ok(/[?.]$/.test(j[0]) || /\.\.\.$/.test(j[0]), "joke " + i + " setup ends"));
+W.QUESTIONS.forEach((q, i) => {
+  ok(/\?$/.test(q[0]), "question " + i + " ends with a question mark");
+  ok(new Set(q.slice(1, 4).map(x => x.toLowerCase())).size === 3, "question " + i + " has three different choices");
+  const c = W.choices(i); ok(c.list.length === 3 && c.list[c.right] === q[1], "question " + i + " right answer in place");
+  ok(/[.!?]$/.test(q[4]), "question " + i + " fact ends");
+  const t = W.itemText("question", i); ok(t.speech.includes("1. ") && t.speech.includes("3. "), "question " + i + " reads its choices");
+});
+const spots = [0, 0, 0]; W.QUESTIONS.forEach((q, i) => spots[W.choices(i).right]++);
+ok(spots.every(n => n > W.QUESTIONS.length / 5), "right answers are spread over 1, 2 and 3: " + spots);
+W.SONGS.forEach((g, i) => { ok(/[.!?]$/.test(g[3]), "song " + i + " fact ends"); ok(W.isSafeLink(W.songLink(i)), "song " + i + " link"); });
+ok(!W.isSafeLink("https://example.com/") && !W.isSafeLink("javascript:alert(1)"), "only YouTube searches can be opened");
 
 // The daily choice: same for a date, every item comes up once per round, and neighbors differ.
 const t = W.dayNumber(new Date(2026, 11, 18));
@@ -63,7 +74,12 @@ ok(back.favorites[0] === "verse:0" && back.streak === 1, "save survives JSON");
 const bad = W.fixSave({ favorites: ["verse:0", "verse:0", "nope:1", "joke:99999"], streak: "x", wordsLearned: [1, 1, "a"] });
 ok(bad.favorites.length === 1 && bad.streak === 0 && bad.wordsLearned.length === 1, "broken save is repaired");
 ok(W.fixSave(null).favorites.length === 0, "missing save");
-ok(W.statsLines(s).length === 6, "progress lines");
+ok(W.statsLines(s).length === 8, "progress lines");
+const qi = 5, rc = W.choices(qi).right;
+let a = W.answer(s, qi, (rc + 1) % 3); ok(!a.right && a.first && s.questionsAnswered === 1 && s.questionsRight === 0, "wrong answer counted");
+a = W.answer(s, qi, rc); ok(a.right && !a.first && s.questionsAnswered === 1 && s.questionsRight === 0, "second try does not count");
+a = W.answer(s, 6, W.choices(6).right); ok(a.right && s.questionsRight === 1 && /^Right!/.test(a.text), "right answer counted");
+ok(W.fixSave(JSON.parse(JSON.stringify(s))).answered.length === 2, "answers saved");
 // Opening a favorite finds the day it comes round
 for (const k of W.KIND_IDS) { const o = W.orderFor(k), n = o.length, idx = 7, pos = o.indexOf(idx); ok(W.itemFor(k, t + ((pos - (t % n)) % n + n) % n) === idx, k + ": favorite day"); }
 

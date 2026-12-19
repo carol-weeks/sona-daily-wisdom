@@ -141,12 +141,12 @@ function homePage(greet) {
   music("calm");
   const s = save(), cards = KIND_IDS.map(k => {
     const it = itemText(k, itemFor(k, today));
-    return btn(KINDS[k].key + ". " + KINDS[k].name, () => cardPage(k, today), k === "joke" ? "Tap to hear today's joke" : it.label + (it.label.length >= 40 ? "..." : ""));
+    return btn(KINDS[k].key + ". " + KINDS[k].name, () => cardPage(k, today), k === "joke" ? "Tap to hear today's joke" : k === "question" ? "Tap to answer today's question" : it.label + (it.label.length >= 40 ? "..." : ""));
   });
   page("home", "Daily Wisdom for " + dayName(today), [p_((user ? user + ", your" : "Your") + " streak: " + s.streak + (s.streak === 1 ? " day." : " days in a row."), "big"),
     ...cards, btn("Hear all of today", readAll, "Key A"), btn("My favorites (" + s.favorites.length + ")", favPage, "Key V"), btn("My progress", statsPage),
     btn("Sign in and save progress", accountPage), btn("Settings", settingsPage), btn("Help", () => helpPage(() => homePage())), btn(user ? "Sign out" : "Sign in", () => signInPage())], cards[0], () => signInPage());
-  say((greet ? greet + " " : "") + "Today is " + dayName(today) + ". Choose the quote, Bible verse, word or joke of the day, or Hear all of today.", true);
+  say((greet ? greet + " " : "") + "Today is " + dayName(today) + ". Choose the quote, Bible verse, word, joke, question or song of the day, or Hear all of today.", true);
 }
 function readAll() { play("chime"); say("Here is all of today. " + allTodayText(today), true); const s = save(); s.jokesHeard += 1; learnWord(s, itemFor("word", today)); persist(); }
 
@@ -160,17 +160,25 @@ function cardPage(kind, day, note) {
   const box = el("section", { cls: "card", "aria-label": k.short }, [el("p", { cls: "head", text: it.head }), it.sub ? p_(it.sub, "big") : null, it.body ? p_(it.body) : null, it.foot ? p_(it.foot, "foot") : null]);
   punchP = null;
   if (kind === "joke") { punchP = el("p", { cls: "big", text: "The punchline is hidden. Press Show the punchline.", "aria-live": "polite" }); box.appendChild(punchP); }
+  let firstChoice = null; resultP = null;
+  if (kind === "question") {
+    const grp = el("div", { role: "group", "aria-label": "Choices" });
+    it.choices.forEach((c, n) => { const b = btn((n + 1) + ". " + c, () => pick(n), "Key " + (n + 1)); b.className = "choice"; grp.appendChild(b); firstChoice = firstChoice || b; });
+    resultP = el("p", { cls: "result", "aria-live": "polite", text: s.answered.indexOf(idx) >= 0 ? "You have answered this one before. You can try again, but only your first answer counts." : "Choose 1, 2 or 3." });
+    box.appendChild(grp); box.appendChild(resultP);
+  }
   const read = btn("Read it again", readCard, "Key R");
   const fav = isFav(s, kind, idx);
   favB = btn(fav ? "Remove from favorites" : "Save to favorites", toggleFavorite, "Key F");
   const row = el("div", { cls: "row" }, [btn("Next", () => move(1), "Right arrow or N"), btn("Previous", () => move(-1), "Left arrow or P"), btn("Today's", () => cardPage(kind, today), "Key T"),
     btn("Random", randomCard, "Key Z"), favB, btn("Copy to share", copyCard, "Key C"), navigator.share ? btn("Share", shareCard) : null, btn("Back", () => homePage(), "Escape")]);
   const punchB = kind === "joke" ? btn("Show the punchline", showPunch, "Space") : null;
-  page("card", title, [box, read, punchB, kind === "word" ? btn("Spell the word", () => say("Spelled: " + it.spell, true), "Key S") : null, row], punchB || read, () => homePage());
+  const listenB = kind === "song" ? btn("Listen: open a YouTube search", listen, "Key L") : null;
+  page("card", title, [box, read, punchB, listenB, kind === "word" ? btn("Spell the word", () => say("Spelled: " + it.spell, true), "Key S") : null, row], punchB || firstChoice || read, () => homePage());
   if (kind === "word") { learnWord(s, idx); persist(); }
   play(k.sound);
   const intro = (note ? note + " " : "") + title + (fav ? ", one of your favorites" : "") + ". ";
-  if (S.autoRead) say(intro + it.speech + (kind === "joke" && !S.punchPause ? " ... Press Show the punchline when you are ready." : ""), true);
+  if (S.autoRead) say(intro + it.speech + (kind === "joke" && !S.punchPause ? " ... Press Show the punchline when you are ready." : kind === "question" ? " ... Choose 1, 2 or 3." : kind === "song" ? " ... Choose Listen to hear it." : ""), true);
   else say(intro + "Press Read it again to hear it.", true);
   if (kind === "joke" && S.punchPause && S.autoRead) { const c = card; punchTimer = setTimeout(() => { punchTimer = 0; if (card === c && pageId === "card") showPunch(); }, 3500 + it.speech.length * 40 / S.rate); }
 }
@@ -179,6 +187,19 @@ function showPunch() {
   if (!card || card.kind !== "joke") return;
   if (!card.shown) { card.shown = true; const s = save(); s.jokesHeard += 1; persist(); }
   punchP.textContent = card.it.punch; play("rimshot"); say(card.it.punchSpeech, true);
+}
+let resultP = null;
+function pick(n) {
+  if (!card || card.kind !== "question") return;
+  const r = answer(save(), card.idx, n); persist();
+  resultP.textContent = r.text; play(r.right ? "right" : "wrong");
+  say((r.right ? "" : "You chose " + (n + 1) + ". ") + r.text + (r.first ? "" : " This one was answered before, so it does not change your score."), true);
+}
+function listen() {
+  if (!card || card.kind !== "song" || !isSafeLink(card.it.link)) return;
+  const s = save(); s.songsPlayed += 1; persist();
+  say("Opening a YouTube search for " + card.it.head + ".", true);
+  if (native && native.openUrl) native.openUrl(card.it.link); else window.open(card.it.link, "_blank", "noopener");
 }
 function move(step) { if (card) cardPage(card.kind, card.day + step); }
 function randomCard() { if (!card) return; const n = KINDS[card.kind].list.length; cardPage(card.kind, card.day + 1 + Math.floor(Math.random() * (n - 1)), "A random one."); }
@@ -268,7 +289,8 @@ document.addEventListener("keydown", e => {
   }
   if (pageId === "card" && card) {
     const map = { r: readCard, n: () => move(1), ArrowRight: () => move(1), p: () => move(-1), ArrowLeft: () => move(-1), t: () => cardPage(card.kind, today), z: randomCard, f: toggleFavorite, c: copyCard,
-      s: () => { if (card.kind === "word") say("Spelled: " + card.it.spell, true); } };
+      s: () => { if (card.kind === "word") say("Spelled: " + card.it.spell, true); }, l: () => { if (card.kind === "song") listen(); } };
+    if (card.kind === "question" && /^[123]$/.test(k)) { e.preventDefault(); pick(parseInt(k, 10) - 1); return; }
     if (map[k]) { e.preventDefault(); map[k](); return; }
     if (k === " " && card.kind === "joke" && !card.shown && !(document.activeElement && document.activeElement.tagName === "BUTTON")) { e.preventDefault(); showPunch(); }
   }

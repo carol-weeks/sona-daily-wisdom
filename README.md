@@ -1,11 +1,12 @@
 # Sona Daily Wisdom
 
-A quote, a Bible verse, a word with its meaning, and a joke, new every day of
-the year: none of them repeats within a year, leap years too. Made
+A quote, a Bible verse, a word with its meaning, a joke, a question with three
+choices, and a song, new every day of the year: none of them repeats within a year, leap years too. Made
 for blind and sighted people alike.
 
 Everyone gets the same set on the same day, so you can share them with family
-and friends. Everything is inside the app, so it works without the internet.
+and friends. Everything is inside the app, so it works without the internet. Only the song's
+Listen button uses the internet.
 
 ## What is inside
 
@@ -17,6 +18,13 @@ and friends. Everything is inside the app, so it works without the internet.
 - 386 words, each with how to say it, what kind of word it is, its meaning, an
   example, and its spelling letter by letter.
 - 380 clean, family-friendly jokes. The punchline stays hidden until you ask.
+- 375 questions about the Bible, science, animals, places, history, books,
+  music and more. Each has three choices and a short fact, and the app keeps
+  your score. Only your first answer to a question counts.
+- 387 songs: hymns, gospel songs, spirituals, folk and children's songs,
+  classical pieces, and classic country, jazz, soul and pop. Each has who wrote
+  or sang it and a short fact. The Listen button opens a YouTube search for it
+  in your web browser. The app itself has no recordings or song words.
 
 Each day picks one of each, and there are more than 366 of each, so every day
 of the year is different. You can also go to the next or previous one, jump
@@ -29,15 +37,17 @@ back to today, or pick one at random.
   and Narrator on Windows, TalkBack on Android and VoiceOver on iPhone.
 - Every action has a key and an on-screen button.
 - Sounds tell you what opened: wind chimes for a quote, a church bell for a
-  verse, a page turning for a word, and a drum roll for a joke.
+  verse, a page turning for a word, a drum roll for a joke, a game-show ding for
+  a question, and a little melody for a song.
 - Large text, high contrast and voice speed are in Settings.
 
 ## Keys
 
-- Home: 1 quote, 2 Bible verse, 3 word, 4 joke, A hear all of today, V favorites.
+- Home: 1 quote, 2 Bible verse, 3 word, 4 joke, 5 question, 6 song, A hear all
+  of today, V favorites.
 - On a card: R read again, Right arrow or N next, Left arrow or P previous,
   T today, Z random, F favorite, C copy, S spell the word, Space show the
-  punchline, Escape go back.
+  punchline, 1, 2 or 3 answer the question, L listen to the song, Escape go back.
 - Anywhere: F1 help, F2 voice on or off, F3 sound effects, F4 music.
 
 ## Sign in and saving

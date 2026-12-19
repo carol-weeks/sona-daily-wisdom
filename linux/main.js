@@ -18,7 +18,7 @@ const WWW = GLib.getenv("SONA_WISDOM_WWW") || GLib.build_filenamev([HERE, "..", 
 const SILENT = !!GLib.getenv("SONA_WISDOM_SILENT");   // tests: no speech, no sound
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const NS = (0, eval)(["wisdom.js", "sounds.js"].map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, QUOTES, VERSES, WORDS, JOKES, KINDS, KIND_IDS, HELP_TEXT, dayNumber, dayName, itemFor, itemText, orderFor, favId, parseFav, newSave, fixSave, visit, toggleFav, isFav, learnWord, statsLines, allTodayText, SK })");
+  "\n;({ VERSION, QUOTES, VERSES, WORDS, JOKES, KINDS, KIND_IDS, HELP_TEXT, dayNumber, dayName, itemFor, itemText, orderFor, favId, parseFav, newSave, fixSave, visit, toggleFav, isFav, learnWord, statsLines, allTodayText, answer, isSafeLink, QUESTIONS, SONGS, SK })");
 
 // ---- Settings and people ------------------------------------------------------------------------
 const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "sona-daily-wisdom"]);
@@ -222,14 +222,14 @@ class Win {
     const s = this.save(), t = this.today, first = [];
     const cards = NS.KIND_IDS.map(k => {
       const k2 = NS.KINDS[k], it = NS.itemText(k, NS.itemFor(k, t));
-      const b = this.button("_" + k2.key + ". " + k2.name, () => this.cardPage(k, t), k === "joke" ? "Tap to hear today's joke" : it.label + (it.label.length >= 40 ? "..." : ""), k2.key + ". " + k2.name);
+      const b = this.button("_" + k2.key + ". " + k2.name, () => this.cardPage(k, t), k === "joke" ? "Tap to hear today's joke" : k === "question" ? "Tap to answer today's question" : it.label + (it.label.length >= 40 ? "..." : ""), k2.key + ". " + k2.name);
       first.push(b); return b;
     });
     this.page("home", "Daily Wisdom for " + NS.dayName(t), [this.label((this.user ? this.user + ", your" : "Your") + " streak: " + s.streak + (s.streak === 1 ? " day." : " days in a row."), "big"),
       ...cards, this.button("Hear _all of today", () => this.readAll(), "Key A"), this.button("My fa_vorites (" + s.favorites.length + ")", () => this.favPage(), "Key V"),
       this.button("My _progress", () => this.statsPage()), this.button("Sign in and save progre_ss", () => this.accountPage()), this.button("Se_ttings", () => this.settingsPage()),
       this.button("_Help", () => this.helpPage(() => this.homePage())), this.button(this.user ? "Sign _out" : "Sign _in", () => this.signInPage()), this.button("_Quit", () => this.quit())], first[0]);
-    this.say((greet ? greet + " " : "") + "Today is " + NS.dayName(t) + ". Choose the quote, Bible verse, word or joke of the day, or Hear all of today. Keys 1 to 4 open them.", true);
+    this.say((greet ? greet + " " : "") + "Today is " + NS.dayName(t) + ". Choose the quote, Bible verse, word, joke, question or song of the day, or Hear all of today. Keys 1 to 6 open them.", true);
   }
   readAll() { this.audio.play("chime"); this.say("Here is all of today. " + NS.allTodayText(this.today), true); const s = this.save(); s.jokesHeard += 1; NS.learnWord(s, NS.itemFor("word", this.today)); this.persist(); }
   // ---- a card: one quote, verse, word or joke
@@ -245,10 +245,16 @@ class Win {
     if (it.foot) box.pack_start(this.label(it.foot, "foot", true), false, false, 0);
     this.punchLabel = null;
     if (kind === "joke") { this.punchLabel = this.label("The punchline is hidden. Press Space or Show the punchline.", "big", true); box.pack_start(this.punchLabel, false, false, 0); }
+    this.resultLabel = null; this.choiceBtns = [];
+    if (kind === "question") {
+      it.choices.forEach((c, n) => { const b = this.button("_" + (n + 1) + ". " + c.replace(/_/g, "__"), () => this.pick(n), "Key " + (n + 1), "Answer " + (n + 1) + ": " + c); this.choiceBtns.push(b); box.pack_start(b, false, false, 0); });
+      this.resultLabel = this.label(s.answered.indexOf(idx) >= 0 ? "You have answered this one before. You can try again, but only your first answer counts." : "Choose 1, 2 or 3.", "big", true); box.pack_start(this.resultLabel, false, false, 0);
+    }
     const read = this.button("_Read it again", () => this.readCard(), "Key R");
     const items = [box, read];
     if (kind === "joke") items.push(this.punchBtn = this.button("Show the _punchline", () => this.showPunch(), "Key Space"));
     if (kind === "word") items.push(this.button("_Spell the word", () => this.say("Spelled: " + it.spell, true), "Key S"));
+    if (kind === "song") items.push(this.listenBtn = this.button("_Listen: open a YouTube search in your web browser", () => this.listen(), "Key L"));
     const fav = NS.isFav(s, kind, idx);
     const row = new Gtk.FlowBox({ selection_mode: Gtk.SelectionMode.NONE, max_children_per_line: 4, min_children_per_line: 2, homogeneous: true });
     for (const b of [this.button("_Next", () => this.move(1), "Right arrow or N"), this.button("P_revious", () => this.move(-1), "Left arrow or P"),
@@ -256,11 +262,11 @@ class Win {
       this.favBtn = this.button(fav ? "Remove from _favorites" : "Save to _favorites", () => this.toggleFav(), "Key F"), this.button("_Copy to share", () => this.copy(), "Key C"),
       this.button("_Back", () => this.homePage(), "Key Escape")]) row.add(b);
     items.push(row);
-    this.page("card", title, items, kind === "joke" ? this.punchBtn : read);
+    this.page("card", title, items, kind === "joke" ? this.punchBtn : kind === "question" ? this.choiceBtns[0] : read);
     if (kind === "word") { NS.learnWord(s, idx); this.persist(); }
     this.audio.play(k.sound);
     const intro = (note ? note + " " : "") + title + (fav ? ", one of your favorites" : "") + ". ";
-    if (this.settings.autoRead) this.say(intro + it.speech + (kind === "joke" ? (this.settings.punchPause ? "" : " ... Press Space for the punchline.") : ""), true);
+    if (this.settings.autoRead) this.say(intro + it.speech + (kind === "joke" ? (this.settings.punchPause ? "" : " ... Press Space for the punchline.") : kind === "question" ? " ... Press 1, 2 or 3 to answer." : kind === "song" ? " ... Press L to listen." : ""), true);
     else this.say(intro + "Press R to hear it.", true);
     if (kind === "joke" && this.settings.punchPause && this.settings.autoRead) {
       const c = this.card;
@@ -277,6 +283,21 @@ class Win {
     this.punchLabel.set_text(c.it.punch); this.name(this.punchLabel, c.it.punch);
     this.audio.play("rimshot");
     this.say(c.it.punchSpeech, true);
+  }
+  pick(n) {
+    const c = this.card; if (!c || c.kind !== "question") return;
+    const r = NS.answer(this.save(), c.idx, n); this.persist();
+    c.done = true;
+    this.resultLabel.set_text(r.text); this.name(this.resultLabel, r.text);
+    this.audio.play(r.right ? "right" : "wrong");
+    this.say((r.right ? "" : "You chose " + (n + 1) + ". ") + r.text + (r.first ? "" : " This one was answered before, so it does not change your score."), true);
+  }
+  listen() {
+    const c = this.card; if (!c || c.kind !== "song" || !NS.isSafeLink(c.it.link)) return;
+    const s = this.save(); s.songsPlayed += 1; this.persist();
+    this.say("Opening a YouTube search for " + c.it.head + " in your web browser.", true);
+    if (SILENT) return;
+    try { Gtk.show_uri_on_window(this.win, c.it.link, Gdk.CURRENT_TIME); } catch (e) { this.say("Could not open the web browser. You can search the web for " + c.it.copy + ".", true); }
   }
   move(step) { if (this.card) this.cardPage(this.card.kind, this.card.day + step); }
   randomCard() {
@@ -392,7 +413,9 @@ class Win {
     if (this.pageId === "card" && this.card) {
       const map = { r: () => this.readCard(), n: () => this.move(1), Right: () => this.move(1), p: () => this.move(-1), Left: () => this.move(-1),
         t: () => this.cardPage(this.card.kind, this.today), z: () => this.randomCard(), f: () => this.toggleFav(), c: () => this.copy(),
-        s: () => { if (this.card.kind === "word") this.say("Spelled: " + this.card.it.spell, true); } };
+        s: () => { if (this.card.kind === "word") this.say("Spelled: " + this.card.it.spell, true); },
+        l: () => { if (this.card.kind === "song") this.listen(); } };
+      if (this.card.kind === "question" && /^(KP_)?[123]$/.test(k)) { this.pick(parseInt(k.replace("KP_", ""), 10) - 1); return true; }
       if (map[k]) { map[k](); return true; }
       if ((k === "space" || k === "Return" || k === "KP_Enter") && this.card.kind === "joke" && !this.card.shown) { this.showPunch(); return true; }
     }
@@ -406,10 +429,12 @@ function selfTest(w) {
   w.useProfile(null);
   for (const k of NS.KIND_IDS) { w.cardPage(k, w.today); w.move(1); w.move(-1); w.randomCard(); w.readCard(); }
   w.cardPage("joke", w.today); w.showPunch(); if (!w.card.shown) throw new Error("punchline not shown");
+  w.cardPage("question", w.today); w.pick(0); if (w.save().questionsAnswered !== 1) throw new Error("answer not counted");
+  w.cardPage("song", w.today); w.listen(); if (w.save().songsPlayed !== 1) throw new Error("listen not counted");
   w.cardPage("quote", w.today); w.toggleFav(); if (w.save().favorites.length !== 1) throw new Error("favorite not saved");
   const f = NS.parseFav(w.save().favorites[0]); w.openFav(f); if (w.card.idx !== f.index) throw new Error("favorite opened the wrong one");
   w.copy(); w.readAll(); w.favPage(); w.statsPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {}); w.signInPage(); w.newProfilePage(); w.homePage();
-  print("SELFTEST OK " + NS.QUOTES.length + " quotes, " + NS.VERSES.length + " verses, " + NS.WORDS.length + " words, " + NS.JOKES.length + " jokes");
+  print("SELFTEST OK " + NS.QUOTES.length + " quotes, " + NS.VERSES.length + " verses, " + NS.WORDS.length + " words, " + NS.JOKES.length + " jokes, " + NS.QUESTIONS.length + " questions, " + NS.SONGS.length + " songs");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });

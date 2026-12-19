@@ -16,6 +16,8 @@ button:focus-visible, button:hover { background: #e3d8ff; outline: 4px solid #1c
 .card .head { font-size: 1.5em; font-weight: bold; margin: 0 0 0.4em; }
 .card .foot { font-style: italic; color: #4a3a6e; }
 .card p { margin: 0.4em 0; }
+.card button.choice { font-size: 1.1em; }
+.card .result { font-weight: bold; }
 label { display: block; margin: 10px 0; }
 input[type=text], input[type=password] { width: 100%; padding: 12px; border: 2px solid #5b3fa8; border-radius: 10px; }
 input[type=checkbox] { width: 1.4em; height: 1.4em; vertical-align: middle; }

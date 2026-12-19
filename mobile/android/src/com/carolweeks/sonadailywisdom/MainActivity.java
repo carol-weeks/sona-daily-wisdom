@@ -217,6 +217,16 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             return am != null && am.isEnabled() && am.isTouchExplorationEnabled();
         }
 
+        /** Open the Song of the day's YouTube search in another app. Only those links are allowed. */
+        @JavascriptInterface
+        public void openUrl(final String url) {
+            if (url == null || !url.startsWith("https://www.youtube.com/results?search_query=")) return;
+            runOnUiThread(() -> {
+                try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))); }
+                catch (android.content.ActivityNotFoundException e) { /* no browser */ }
+            });
+        }
+
         /** Keep the screen on. */
         @JavascriptInterface
         public void keepAwake(final boolean on) {
