@@ -146,7 +146,7 @@ function homePage(greet) {
   page("home", "Daily Wisdom for " + dayName(today), [p_((user ? user + ", your" : "Your") + " streak: " + s.streak + (s.streak === 1 ? " day." : " days in a row."), "big"),
     ...cards, btn("Hear all of today", readAll, "Key A"), btn("My favorites (" + s.favorites.length + ")", favPage, "Key V"), btn("My progress", statsPage),
     btn("Sign in and save progress", accountPage), btn("Settings", settingsPage), btn("Help", () => helpPage(() => homePage())), btn(user ? "Sign out" : "Sign in", () => signInPage())], cards[0], () => signInPage());
-  say((greet ? greet + " " : "") + "Today is " + dayName(today) + ". Choose the quote, Bible verse, word, joke, question or song of the day, or Hear all of today.", true);
+  say((greet ? greet + " " : "") + "Today is " + dayName(today) + ". Choose the quote, Bible verse, word, joke, question, song, animal or silly holiday of the day, or Hear all of today.", true);
 }
 function readAll() { play("chime"); say("Here is all of today. " + allTodayText(today), true); const s = save(); s.jokesHeard += 1; learnWord(s, itemFor("word", today)); persist(); }
 
@@ -176,6 +176,7 @@ function cardPage(kind, day, note) {
   const listenB = kind === "song" ? btn("Listen: open a YouTube search", listen, "Key L") : null;
   page("card", title, [box, read, punchB, listenB, kind === "word" ? btn("Spell the word", () => say("Spelled: " + it.spell, true), "Key S") : null, row], punchB || firstChoice || read, () => homePage());
   if (kind === "word") { learnWord(s, idx); persist(); }
+  if (kind === "animal") { meetAnimal(s, idx); persist(); }
   play(k.sound);
   const intro = (note ? note + " " : "") + title + (fav ? ", one of your favorites" : "") + ". ";
   if (S.autoRead) say(intro + it.speech + (kind === "joke" && !S.punchPause ? " ... Press Show the punchline when you are ready." : kind === "question" ? " ... Choose 1, 2 or 3." : kind === "song" ? " ... Choose Listen to hear it." : ""), true);
@@ -202,7 +203,7 @@ function listen() {
   if (native && native.openUrl) native.openUrl(card.it.link); else window.open(card.it.link, "_blank", "noopener");
 }
 function move(step) { if (card) cardPage(card.kind, card.day + step); }
-function randomCard() { if (!card) return; const n = KINDS[card.kind].list.length; cardPage(card.kind, card.day + 1 + Math.floor(Math.random() * (n - 1)), "A random one."); }
+function randomCard() { if (card) cardPage(card.kind, randomDay(card.kind, card.day), "A random one."); }
 function toggleFavorite() {
   if (!card) return;
   const on = toggleFav(save(), card.kind, card.idx); persist();
@@ -228,7 +229,7 @@ function favPage() {
   page("favs", "My favorites", [p_(kids.length ? "You have " + kids.length + " favorites. Choose one to open it." : "No favorites yet. On any card, choose Save to favorites.")].concat(kids, [back]), kids[0] || back, () => homePage());
   say(kids.length ? "My favorites. You have " + kids.length + ". Choose one to open it." : "You have no favorites yet. On any card, choose Save to favorites.", true);
 }
-function openFav(f) { const o = orderFor(f.kind), n = o.length, pos = o.indexOf(f.index); cardPage(f.kind, today + ((pos - (today % n)) % n + n) % n); }
+function openFav(f) { cardPage(f.kind, nextDayFor(f.kind, f.index, today)); }
 function statsPage() { const lines = statsLines(save()), back = btn("Back", () => homePage()); page("stats", "My progress", lines.map(l => p_(l)).concat([back]), back, () => homePage()); say(lines.join(" "), true); }
 function accountPage() {
   const s = save(), kids = []; let text;
