@@ -41,6 +41,15 @@ app.whenReady().then(async () => {
       document.activeElement.click(); ok(!/hidden/.test(document.querySelector(".card p.big").textContent), "punchline shown");
       ok(saved().users.Sam.save.jokesHeard === 1, "joke counted");
       key("z"); ok(document.title.startsWith("Joke for"), "random joke");
+      const opened = []; window.open = u => { opened.push(u); return null; };
+      key("Escape"); key("5"); ok(document.title.startsWith("Question of the day"), "question: " + document.title);
+      const ch = [...document.querySelectorAll(".card button.choice")]; ok(ch.length === 3 && document.activeElement === ch[0], "three choices, first has focus");
+      key("2"); ok(saved().users.Sam.save.questionsAnswered === 1, "question answered with a key");
+      ok(/^(Right!|Not quite)/.test(document.querySelector(".card .result").textContent), "result shown");
+      ch[0].click(); ok(saved().users.Sam.save.questionsAnswered === 1, "second answer not counted");
+      key("Escape"); key("6"); ok(document.title.startsWith("Song of the day"), "song: " + document.title);
+      key("l"); ok(opened.length === 1 && opened[0].startsWith("https://www.youtube.com/results?search_query="), "listen opens a YouTube search");
+      ok(saved().users.Sam.save.songsPlayed === 1, "song counted");
       key("Escape"); go("Hear all of today"); ok(said.some(t => t.startsWith("Here is all of today") && t.includes("Joke of the day")), "hear all");
       go("My favorites"); const favs = btns().filter(b => b.textContent.startsWith("Quote: ")); ok(favs.length === 1, "favorite listed"); favs[0].click();
       ok(document.querySelector(".card .head").textContent === q1, "favorite opens"); go("Remove from favorites"); ok(saved().users.Sam.save.favorites.length === 0, "favorite removed");
@@ -51,7 +60,7 @@ app.whenReady().then(async () => {
       key("1"); ok(said[said.length - 1].includes("Press Read it again"), "no auto read when off"); key("Escape");
       go("Help"); ok(document.body.textContent.includes("King James"), "help"); go("Back");
       go("Sign out"); go("Continue as a guest"); key("4"); document.querySelector("h1").focus(); key(" "); ok(!/hidden/.test(document.querySelector(".card p.big").textContent), "space shows punchline");
-      return "OK: all four cards, favorites, progress, settings and sign in work; " + said.length + " messages spoken";
+      return "OK: all six cards, favorites, progress, settings and sign in work; " + said.length + " messages spoken";
     })()`);
   } catch (e) { out = "FAIL " + e.message; }
   console.log(out);
