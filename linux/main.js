@@ -60,13 +60,21 @@ class Audio {
     pb.set_property("uri", GLib.filename_to_uri(this.path(name), null)); pb.set_property("volume", Math.max(0, Math.min(1.5, vol)));
     return pb;
   }
+  // Players are kept and used again. A new GStreamer player for every sound keeps its files open
+  // until JavaScript frees it, and a long session could run out of open files.
   play(name, vol) {
     if (!this.ok || !this.settings.sounds || this.playing.size > 12 || !this.has(name)) return;
-    const pb = this.bin(name, (vol === undefined ? 1 : vol) * this.settings.effectsVolume / 100); if (!pb) return;
-    const bus = pb.get_bus(); bus.add_signal_watch();
-    bus.connect("message", (_b, msg) => { if (msg.type === Gst.MessageType.EOS || msg.type === Gst.MessageType.ERROR) { pb.set_state(Gst.State.NULL); bus.remove_signal_watch(); this.playing.delete(pb); } });
-    this.playing.add(pb); pb.set_state(Gst.State.PLAYING);
+    const idle = this.idle || (this.idle = []);
+    let pb = idle.pop();
+    if (!pb) {
+      pb = Gst.ElementFactory.make("playbin", null); if (!pb) return;
+      const bus = pb.get_bus(); bus.add_signal_watch();
+      bus.connect("message", (_b, msg) => { if (msg.type === Gst.MessageType.EOS || msg.type === Gst.MessageType.ERROR) this.halt(pb); });
+    }
+    pb.set_property("uri", GLib.filename_to_uri(this.path(name), null)); pb.set_property("volume", Math.max(0, Math.min(1.5, (vol === undefined ? 1 : vol) * this.settings.effectsVolume / 100)));
+    this.playing.add(pb); if (pb.set_state(Gst.State.PLAYING) === Gst.StateChangeReturn.FAILURE) this.halt(pb);
   }
+  halt(pb) { if (!this.playing.has(pb)) return; pb.set_state(Gst.State.NULL); this.playing.delete(pb); if (this.idle.length < 12) this.idle.push(pb); }
   music(name) {
     if (!this.ok) return;
     if (this.song === name && this.musicBin) return;
@@ -81,7 +89,7 @@ class Audio {
   musicVolume() { if (this.musicBin) this.musicBin.set_property("volume", this.settings.musicVolume / 100); }
   stopMusic() { if (this.musicBin) { this.musicBin.set_state(Gst.State.NULL); this.musicBus.remove_signal_watch(); this.musicBin = null; } }
   refreshMusic() { const s = this.song; this.stopMusic(); this.song = null; if (s) this.music(s); }
-  stopAll() { for (const pb of this.playing) pb.set_state(Gst.State.NULL); this.playing.clear(); this.stopMusic(); if (this.maker) this.maker.force_exit(); }
+  stopAll() { for (const pb of [...this.playing]) this.halt(pb); this.stopMusic(); if (this.maker) this.maker.force_exit(); }
 }
 
 // ---- The window --------------------------------------------------------------------------------------
