@@ -5,7 +5,7 @@
 // Bible verses are from the King James Version (public domain).
 // Word definitions and examples were written for this app.
 "use strict";
-var VERSION = "1.5.0";
+var VERSION = "1.5.1";
 
 // [quote, who said it]
 var QUOTES = [
